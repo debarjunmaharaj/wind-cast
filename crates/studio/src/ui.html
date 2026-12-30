@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Wind-cast Studio</title>
+<style>
+  :root {
+    --bg: #08090c;
+    --surface: rgba(20, 22, 30, 0.78);
+    --surface-solid: #14161e;
+    --surface-elev: rgba(34, 37, 48, 0.85);
+    --line: rgba(255, 255, 255, 0.09);
+    --rim: rgba(255, 255, 255, 0.16);
+    --text: #f5f6fa;
+    --dim: rgba(245, 246, 250, 0.62);
+    --faint: rgba(245, 246, 250, 0.36);
+    --accent: #0a84ff;
+    --accent-soft: rgba(10, 132, 255, 0.22);
+    --teal: #30d5c8;
+    --purple: #bf5af2;
+    --green: #32d74b;
+    --amber: #ffd60a;
+    --red: #ff453a;
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(10,132,255,0.14), transparent 60%),
+                radial-gradient(900px 500px at 10% 100%, rgba(191,90,242,0.10), transparent 60%),
+                var(--bg);
+    color: var(--text);
+    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, select, input {
+    font: inherit; color: inherit; outline: none;
+  }
+  button {
+    cursor: pointer; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border-radius: 9px; padding: 5px 11px;
+    transition: transform 120ms var(--spring), background 140ms ease, border-color 140ms ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap;
+  }
+  button:hover { background: rgba(255,255,255,0.11); border-color: var(--rim); }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.38; cursor: default; transform: none; }
+  button.primary {
+    background: linear-gradient(180deg, #2e96ff, #0a84ff);
+    border-color: rgba(255,255,255,0.22); font-weight: 600;
+    box-shadow: 0 4px 16px rgba(10,132,255,0.34);
+  }
+  button.primary:hover { background: linear-gradient(180deg, #47a3ff, #198cff); }
+  button.active {
+    background: var(--accent-soft); border-color: rgba(10,132,255,0.65); color: #fff;
+  }
+  button.ghost { background: transparent; border-color: transparent; }
+  button.ghost:hover { background: rgba(255,255,255,0.08); }
+  button.icon-btn { width: 32px; height: 32px; padding: 0; border-radius: 9px; }
+
+  .app {
+    display: grid; height: 100vh;
+    grid-template-rows: 52px 1fr 296px;
+    grid-template-columns: 344px 1fr;
+    grid-template-areas:
+      "header header"
+      "insp   stage"
+      "tl     tl";
+    gap: 10px; padding: 10px;
+  }
+
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(28px) saturate(165%);
+    -webkit-backdrop-filter: blur(28px) saturate(165%);
+    border: 1px solid var(--line);
+    border-top-color: var(--rim);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.38);
+  }
+
+  /* Header */
+  header {
+    grid-area: header;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px;
+    font-weight: 650; font-size: 14.5px; letter-spacing: -0.02em;
+  }
+  .brand-mark {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: linear-gradient(135deg, #2e96ff, #8e63ff);
+    display: grid; place-items: center;
+    box-shadow: 0 2px 10px rgba(10,132,255,0.45);
+  }
+  .pill {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+    background: rgba(50,215,75,0.16); color: #6ef082; border: 1px solid rgba(50,215,75,0.32);
+  }
+  .pill.warn { background: rgba(255,214,10,0.16); color: #ffe055; border-color: rgba(255,214,10,0.32); }
+  .spacer { flex: 1; }
+  .seg {
+    display: inline-flex; background: rgba(0,0,0,0.32); border: 1px solid var(--line);
+    border-radius: 10px; padding: 2px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; padding: 4px 10px; border-radius: 7px;
+    font-size: 12px; color: var(--dim);
+  }
+  .seg button.active { background: rgba(255,255,255,0.14); color: var(--text); font-weight: 600; }
+  select {
+    background: rgba(255,255,255,0.07); border: 1px solid var(--line);
+    border-radius: 9px; padding: 5px 9px; font-size: 12px;
+  }
+  select option { background: #181a24; color: #fff; }
+
+  /* Inspector */
+  .inspector {
+    grid-area: insp; display: flex; flex-direction: column; overflow: hidden; padding: 12px;
+  }
+  .tabs { display: grid; grid-template-columns: repeat(6, 1fr); margin-bottom: 12px; }
+  .tabs button { font-size: 11.5px; padding: 5px 2px; }
+  .insp-body { flex: 1; overflow-y: auto; padding-right: 4px; }
+  .insp-body::-webkit-scrollbar { width: 5px; }
+  .insp-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+  .section-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--faint); margin: 12px 0 6px;
+  }
+  .section-title:first-child { margin-top: 2px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .chip { font-size: 11px; padding: 5px 4px; border-radius: 8px; }
+  .slider-row {
+    display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px;
+    margin: 7px 0; font-size: 12px; color: var(--dim);
+  }
+  .slider-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); font-size: 11.5px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; height: 5px; border-radius: 99px;
+    background: rgba(255,255,255,0.14); cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    transition: transform 100ms var(--spring);
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.16); }
+  input[type=text], textarea {
+    width: 100%; background: rgba(0,0,0,0.32); border: 1px solid var(--line);
+    border-radius: 9px; padding: 7px 10px; color: var(--text); font-size: 12.5px;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  .lib-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 10px; margin-bottom: 5px;
+    background: rgba(255,255,255,0.05); border: 1px solid transparent; cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, transform 120ms var(--spring);
+  }
+  .lib-item:hover { background: rgba(255,255,255,0.09); border-color: var(--line); }
+  .lib-item:active { transform: scale(0.985); }
+  .lib-meta { font-size: 10.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .lib-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; font-size: 12px; }
+  .drop-hint {
+    border: 1px dashed rgba(255,255,255,0.18); border-radius: 12px; padding: 14px;
+    text-align: center; color: var(--faint); font-size: 12px; margin-top: 8px;
+  }
+
+  /* Stage */
+  .stage {
+    grid-area: stage; display: flex; flex-direction: column; overflow: hidden;
+    padding: 12px; background: rgba(8, 9, 13, 0.90);
+  }
+  .viewport-wrap {
+    flex: 1; display: grid; place-items: center; overflow: hidden;
+    background: radial-gradient(circle at center, #11131a, #06070a);
+    border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+  }
+  .viewport {
+    position: relative; overflow: hidden; border-radius: 6px;
+    background: #000; box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; height: 100%;
+  }
+  .viewport video#mainVid {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    transition: opacity 100ms ease;
+  }
+  .viewport video#pipVid {
+    position: absolute; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.35);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55); object-fit: cover; display: none;
+  }
+  .overlay-text {
+    position: absolute; left: 50%; transform: translate(-50%, -50%);
+    padding: 6px 14px; border-radius: 8px; font-weight: 650; text-align: center;
+    pointer-events: none; max-width: 90%; text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+  }
+  .empty-stage {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+    color: var(--faint); font-size: 13.5px; pointer-events: none;
+  }
+  .transport {
+    display: flex; align-items: center; gap: 10px; padding-top: 10px;
+  }
+  .tc {
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+    font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em; min-width: 146px;
+  }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 7px;
+    background: var(--accent-soft); color: #8ec5ff; font-weight: 600;
+  }
+
+  /* Timeline */
+  .timeline {
+    grid-area: tl; display: flex; flex-direction: column; overflow: hidden; padding: 10px 12px;
+  }
+  .tl-bar {
+    display: flex; align-items: center; gap: 6px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--line); margin-bottom: 8px; flex-wrap: nowrap; overflow-x: auto;
+  }
+  .tl-scroll {
+    flex: 1; position: relative; overflow-x: auto; overflow-y: hidden;
+    border-radius: 10px; background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.05);
+  }
+  .tl-scroll::-webkit-scrollbar { height: 7px; }
+  .tl-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+  .tl-inner { position: relative; min-width: 100%; height: 100%; }
+  .ruler {
+    height: 24px; position: relative; border-bottom: 1px solid var(--line);
+    cursor: ew-resize; margin-left: 72px;
+  }
+  .tick {
+    position: absolute; bottom: 0; width: 1px; background: rgba(255,255,255,0.22);
+    font-size: 9.5px; color: var(--faint); font-variant-numeric: tabular-nums;
+  }
+  .tick span { position: absolute; left: 4px; bottom: 7px; white-space: nowrap; }
+  .track-row {
+    display: flex; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,0.05);
+    position: relative;
+  }
+  .track-row.v2 { height: 42px; }
+  .track-row.v1 { height: 54px; }
+  .track-row.tx { height: 32px; }
+  .track-row.au { height: 48px; border-bottom: none; }
+  .track-lbl {
+    width: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--faint);
+    background: rgba(255,255,255,0.03); border-right: 1px solid var(--line);
+    position: sticky; left: 0; z-index: 6;
+  }
+  .track-lane { flex: 1; position: relative; }
+  .clip {
+    position: absolute; top: 4px; bottom: 4px; border-radius: 8px;
+    background: linear-gradient(180deg, rgba(10,132,255,0.42), rgba(10,132,255,0.24));
+    border: 1px solid rgba(10,132,255,0.65);
+    cursor: grab; overflow: hidden; display: flex; align-items: center;
+    padding: 0 11px; transition: box-shadow 120ms ease;
+  }
+  .clip.v2 {
+    background: linear-gradient(180deg, rgba(48,213,200,0.38), rgba(48,213,200,0.20));
+    border-color: rgba(48,213,200,0.72);
+  }
+  .clip.sel {
+    box-shadow: 0 0 0 2px #fff, 0 4px 16px rgba(10,132,255,0.45);
+    z-index: 4;
+  }
+  .clip:active { cursor: grabbing; }
+  .clip-title { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clip-sub { font-size: 9.5px; color: rgba(255,255,255,0.72); font-variant-numeric: tabular-nums; }
+  .handle {
+    position: absolute; top: 0; bottom: 0; width: 9px; cursor: ew-resize;
+    display: grid; place-items: center; z-index: 5;
+  }
+  .handle::after { content: ""; width: 3px; height: 18px; border-radius: 2px; background: rgba(255,255,255,0.65); }
+  .handle.l { left: 0; }
+  .handle.r { right: 0; }
+  .txt-block {
+    position: absolute; top: 4px; bottom: 4px; border-radius: 6px;
+    background: rgba(191,90,242,0.32); border: 1px solid rgba(191,90,242,0.72);
+    font-size: 10.5px; font-weight: 600; padding: 0 8px; display: flex; align-items: center;
+    overflow: hidden; white-space: nowrap; cursor: pointer;
+  }
+  .aud-block {
+    position: absolute; top: 4px; bottom: 4px; border-radius: 8px;
+    background: rgba(50,215,75,0.18); border: 1px solid rgba(50,215,75,0.58);
+    overflow: hidden; display: flex; align-items: center;
+  }
+  .aud-block canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.72; pointer-events: none; }
+  .aud-label { position: relative; z-index: 2; padding: 0 10px; font-size: 10.5px; font-weight: 600; text-shadow: 0 1px 4px #000; }
+  .marker-flag {
+    position: absolute; top: 2px; width: 8px; height: 11px; border-radius: 2px;
+    background: var(--amber); transform: translateX(-50%); cursor: pointer; z-index: 8;
+  }
+  .marker-line {
+    position: absolute; top: 13px; bottom: 0; width: 1px; background: rgba(255,214,10,0.35);
+    pointer-events: none; z-index: 7;
+  }
+  .snap-line {
+    position: absolute; top: 0; bottom: 0; width: 1.5px; background: #38bdf8;
+    pointer-events: none; z-index: 9; display: none;
+  }
+  .playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red);
+    pointer-events: none; z-index: 10;
+  }
+  .playhead::before {
+    content: ""; position: absolute; top: 2px; left: -5px; width: 12px; height: 12px;
+    border-radius: 4px; background: var(--red); box-shadow: 0 2px 8px rgba(255,69,58,0.6);
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 99;
+    padding: 10px 16px; border-radius: 12px;
+    background: rgba(28,30,40,0.92); backdrop-filter: blur(20px);
+    border: 1px solid var(--rim); box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    font-size: 12.5px; font-weight: 500;
+    transform: translateY(18px); opacity: 0; pointer-events: none;
+    transition: transform 240ms var(--spring), opacity 200ms ease;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .hint-bar {
+    font-size: 10.5px; color: var(--faint); margin-top: 6px;
+    display: flex; justify-content: space-between;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="glass">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2.2L14 12.6H2L8 2.2Z" fill="#fff"/></svg>
+      </div>
+      <span>Wind-cast Studio</span>
+    </div>
+    <span id="mltPill" class="pill warn">Checking engine…</span>
+    <select id="presetSel" title="Project Preset">
+      <option value="Fhd30">1080p · 30 fps</option>
+      <option value="Fhd60">1080p · 60 fps</option>
+      <option value="Hd30">720p · 30 fps</option>
+      <option value="Vertical">9:16 Reels · 30</option>
+      <option value="Square">1:1 Square · 30</option>
+      <option value="Uhd30">4K UHD · 30</option>
+    </select>
+    <button id="undoBtn" class="ghost" title="Ctrl+Z">Undo</button>
+    <button id="redoBtn" class="ghost" title="Ctrl+Y">Redo</button>
+    <div class="spacer"></div>
+    <button id="previewMltBtn" title="Real-time MLT SDL2 multi-track preview">MLT Preview</button>
+    <button id="shotcutBtn" title="Open project in Shotcut">Open in Shotcut</button>
+    <div class="seg" id="fmtSeg">
+      <button data-fmt="mp4" class="active">MP4</button>
+      <button data-fmt="mkv">MKV</button>
+      <button data-fmt="webm">WebM</button>
+    </div>
+    <button id="exportBtn" class="primary">Export</button>
+  </header>
+
+  <aside class="inspector glass">
+    <div class="seg tabs" id="inspTabs">
+      <button data-tab="media" class="active">Media</button>
+      <button data-tab="color">Color</button>
+      <button data-tab="fx">FX</button>
+      <button data-tab="text">Text</button>
+      <button data-tab="audio">Audio</button>
+      <button data-tab="export">Export</button>
+    </div>
+    <div class="insp-body" id="inspBody"></div>
+  </aside>
+
+  <main class="stage glass">
+    <div class="viewport-wrap" id="vpWrap">
+      <div class="viewport" id="viewport">
+        <video id="mainVid" preload="auto" playsinline></video>
+        <video id="pipVid" preload="auto" playsinline muted></video>
+        <div id="textLayer"></div>
+        <div class="empty-stage" id="emptyStage"><div><div style="font-size:14.5px;font-weight:500;color:rgba(245,246,250,0.68)">Import a video clip to begin editing</div><div style="font-size:11.5px;color:rgba(245,246,250,0.38);margin-top:6px">Hardware 60 fps preview · MLT 7.43 export</div></div></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="prevMarkBtn" class="icon-btn" title="Previous marker">⏮</button>
+      <button id="playBtn" class="primary icon-btn" style="width:42px;height:34px;border-radius:10px" title="Space">▶</button>
+      <button id="nextMarkBtn" class="icon-btn" title="Next marker">⏭</button>
+      <span class="tc" id="timecode">00:00.00 / 00:00.00</span>
+      <span class="badge" id="clipBadge">No clip</span>
+      <div class="spacer"></div>
+      <button id="fsBtn" title="Fullscreen playback (F)">Fullscreen</button>
+    </div>
+  </main>
+
+  <section class="timeline glass">
+    <div class="tl-bar">
+      <div class="seg" id="modeSeg">
+        <button data-mode="select" class="active">Select</button>
+        <button data-mode="ripple">Ripple</button>
+        <button data-mode="roll">Roll</button>
+        <button data-mode="slip">Slip</button>
+        <button data-mode="slide">Slide</button>
+        <button data-mode="insert">Insert</button>
+        <button data-mode="overwrite">Overwrite</button>
+      </div>
+      <button id="splitBtn" title="Split at playhead (S)">✂ Split</button>
+      <button id="copyBtn" title="Ctrl+C">Copy</button>
+      <button id="pasteBtn" title="Ctrl+V">Paste</button>
+      <button id="dupBtn" title="Ctrl+D">Dup</button>
+      <button id="delBtn" title="Delete">Del</button>
+      <button id="ripDelBtn" title="Shift+Delete">Ripple Del</button>
+      <div class="spacer"></div>
+      <button id="markBtn" title="Add Marker (M)">+ Mark</button>
+      <button id="snapBtn" class="active" title="Magnetic Snap">Snap</button>
+      <button id="zoomOutBtn" class="icon-btn" style="width:28px;height:28px">−</button>
+      <span id="zoomLbl" style="font-size:11px;min-width:38px;text-align:center;color:var(--dim);font-variant-numeric:tabular-nums">100%</span>
+      <button id="zoomInBtn" class="icon-btn" style="width:28px;height:28px">+</button>
+    </div>
+    <div class="tl-scroll" id="tlScroll">
+      <div class="tl-inner" id="tlInner">
+        <div class="ruler" id="ruler"></div>
+        <div class="track-row v2"><div class="track-lbl">V2 PiP</div><div class="track-lane" id="laneV2"></div></div>
+        <div class="track-row v1"><div class="track-lbl">V1 VID</div><div class="track-lane" id="laneV1"></div></div>
+        <div class="track-row tx"><div class="track-lbl">TEXT</div><div class="track-lane" id="laneTx"></div></div>
+        <div class="track-row au"><div class="track-lbl">AUDIO</div><div class="track-lane" id="laneAu"></div></div>
+        <div class="snap-line" id="snapLine"></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </div>
+    <div class="hint-bar">
+      <span>Space Play/Pause · S Split · Drag clip/handles Trim &amp; Layer · Ctrl+Z/Y Undo/Redo · Ctrl+C/V/D Copy/Paste/Dup · M Marker · F Fullscreen · +/- Zoom</span>
+      <span id="statusTxt">Ready</span>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TOKEN = (location.hash.match(/t=([a-f0-9]+)/i) || [])[1] || "";
+const hdrs = () => ({ "X-Windcast-Token": TOKEN, "Content-Type": "application/json" });
+const api = async (path, method = "POST", body = null) => {
+  const res = await fetch(path + (path.includes("?") ? "&" : "?") + "t=" + TOKEN, {
+    method, headers: hdrs(), body: body ? JSON.stringify(body) : undefined
+  });
+  return res.json();
+};
+
+const state = {
+  info: { melt: false, shotcut: false, ffmpeg: false, outputDir: "" },
+  preset: "Fhd30",
+  format: "mp4",
+  tab: "media",
+  editMode: "select",
+  snap: true,
+  zoom: 1.0,
+  playhead: 0,
+  playing: false,
+  origVolume: 1.0,
+  library: [],
+  clips: [],
+  audioTracks: [],
+  texts: [],
+  markers: [],
+  selected: -1,
+  clipboard: null,
+  undo: [],
+  redo: [],
+  lastOutput: null,
+  waveCache: {},
+};
+
+const $ = (id) => document.getElementById(id);
+const mainVid = $("mainVid");
+const pipVid = $("pipVid");
+let audioCtx = null;
+let bgAudioEl = new Audio();
+let rafId = 0;
+let activeSrcId = "";
+let activePipId = "";
+
+const fmtTime = (s) => {
+  s = Math.max(0, s || 0);
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60), cs = Math.floor((s % 1) * 100);
+  return `${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}.${String(cs).padStart(2,"0")}`;
+};
+
+const toast = (msg) => {
+  $("toast").textContent = msg;
+  $("statusTxt").textContent = msg;
+  $("toast").classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => $("toast").classList.remove("show"), 2600);
+};
+
+const clipLen = (c) => Math.max(0.1, (c.endSec - c.startSec) / Math.max(0.25, c.speed)) + (c.freezeSec || 0);
+const totalDur = () => Math.max(
+  state.clips.reduce((m, c) => Math.max(m, c.timelinePos + clipLen(c)), 0),
+  state.texts.reduce((m, t) => Math.max(m, t.endSec), 0)
+);
+
+const snap = () => JSON.stringify({
+  clips: state.clips, audioTracks: state.audioTracks, texts: state.texts, markers: state.markers, selected: state.selected
+});
+const pushUndo = () => {
+  state.undo.push(snap());
+  if (state.undo.length > 40) state.undo.shift();
+  state.redo = [];
+  updateUndoBtns();
+};
+const updateUndoBtns = () => {
+  $("undoBtn").disabled = state.undo.length === 0;
+  $("redoBtn").disabled = state.redo.length === 0;
+};
+const doUndo = () => {
+  if (!state.undo.length) return;
+  state.redo.push(snap());
+  Object.assign(state, JSON.parse(state.undo.pop()));
+  updateUndoBtns(); renderAll(); toast("Undone");
+};
+const doRedo = () => {
+  if (!state.redo.length) return;
+  state.undo.push(snap());
+  Object.assign(state, JSON.parse(state.redo.pop()));
+  updateUndoBtns(); renderAll(); toast("Redone");
+};
+
+const makeClip = (m, pos, track = 0) => ({
+  mediaId: m.id, url: m.url, name: m.name,
+  startSec: 0, endSec: m.duration || 5, durationSec: m.duration || 5,
+  track, timelinePos: pos, speed: 1.0, freezeSec: 0,
+  rotateDeg: 0, flipH: false, muteAudio: false, volume: 1.0,
+  fadeIn: 0, fadeOut: 0, audioFx: "None", denoise: false,
+  transition: "None", transitionDur: 0.6, effect: "None",
+  brightness: 0, contrast: 1, saturation: 1, gamma: 1, hue: 0,
+  cropTop: 0, cropBottom: 0, cropLeft: 0, cropRight: 0,
+  pipEnabled: track === 1, pipX: 0.64, pipY: 0.06, pipW: 0.30,
+  chromaEnabled: false, chromaHex: "#00ff00", chromaSim: 0.25, chromaBlend: 0.08,
+  mask: "None", stabilize: false,
+});
+
+function addMediaToTimeline(m) {
+  pushUndo();
+  if (m.isAudio) {
+    state.audioTracks.push({
+      mediaId: m.id, url: m.url, name: m.name, startSec: state.playhead,
+      volume: 0.75, fadeIn: 0, fadeOut: 0, fx: "None", denoise: false
+    });
+    decodeWaveform(m);
+    toast(`Added soundtrack: ${m.name}`);
+  } else {
+    let pos = state.clips.filter(c => c.track === 0).reduce((a, c) => Math.max(a, c.timelinePos + clipLen(c)), 0);
+    if (state.editMode === "insert") {
+      pos = state.playhead;
+      const len = m.duration || 5;
+      state.clips.forEach(c => { if (c.track === 0 && c.timelinePos >= pos - 0.05) c.timelinePos += len; });
+    } else if (state.editMode === "overwrite") {
+      pos = state.playhead;
+      const end = pos + (m.duration || 5);
+      state.clips = state.clips.filter(c => c.track !== 0 || c.timelinePos + clipLen(c) <= pos + 0.05 || c.timelinePos >= end - 0.05);
+    }
+    state.clips.push(makeClip(m, pos, 0));
+    state.selected = state.clips.length - 1;
+    toast(`Added ${m.name}`);
+  }
+  renderAll();
+  syncViewport(true);
+}
+
+async function decodeWaveform(m) {
+  if (state.waveCache[m.id]) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const resp = await fetch(m.url);
+    const buf = await audioCtx.decodeAudioData(await resp.arrayBuffer());
+    const data = buf.getChannelData(0);
+    const bars = 260, step = Math.max(1, Math.floor(data.length / bars));
+    const peaks = [];
+    for (let i = 0; i < bars; i++) {
+      let max = 0;
+      for (let j = 0; j < step; j++) { const v = Math.abs(data[i * step + j] || 0); if (v > max) max = v; }
+      peaks.push(max);
+    }
+    state.waveCache[m.id] = peaks;
+    renderTimeline();
+  } catch {}
+}
+
+const cssFilterFor = (c) => {
+  const f = [
+    `brightness(${Math.max(0.1, 1 + c.brightness)})`,
+    `contrast(${c.contrast})`,
+    `saturate(${c.saturation})`,
+    `hue-rotate(${c.hue}deg)`
+  ];
+  if (c.effect === "Grayscale") f.push("grayscale(1)");
+  if (c.effect === "Sepia") f.push("sepia(1)");
+  if (c.effect === "Invert") f.push("invert(1)");
+  if (c.effect === "Blur") f.push("blur(4px)");
+  if (c.effect === "Warm") f.push("sepia(0.28) saturate(1.25)");
+  if (c.effect === "Cool") f.push("hue-rotate(190deg) saturate(0.85)");
+  if (c.effect === "Vintage") f.push("sepia(0.45) contrast(0.92) brightness(0.94)");
+  return f.join(" ");
+};
+
+const clipAt = (sec, track = 0) => state.clips.find(c => c.track === track && sec >= c.timelinePos && sec <= c.timelinePos + clipLen(c));
+
+function syncViewport(forceSeek = false) {
+  const tot = totalDur();
+  $("timecode").textContent = `${fmtTime(state.playhead)} / ${fmtTime(tot)}`;
+  const aspectMap = { Vertical: "9 / 16", Square: "1 / 1" };
+  $("viewport").style.aspectRatio = aspectMap[state.preset] || "16 / 9";
+
+  const v1 = clipAt(state.playhead, 0) || (state.selected >= 0 ? state.clips[state.selected] : null);
+  const v2 = clipAt(state.playhead, 1);
+
+  if (v1) {
+    $("emptyStage").style.display = "none";
+    mainVid.style.display = "block";
+    if (activeSrcId !== v1.mediaId) {
+      activeSrcId = v1.mediaId;
+      mainVid.src = v1.url;
+    }
+    const localT = v1.startSec + (state.playhead - v1.timelinePos) * v1.speed;
+    const clamped = Math.max(v1.startSec, Math.min(v1.endSec, localT));
+    if (forceSeek || Math.abs(mainVid.currentTime - clamped) > (state.playing ? 0.22 : 0.03)) {
+      try { mainVid.currentTime = clamped; } catch {}
+    }
+    mainVid.playbackRate = Math.max(0.25, Math.min(4.0, v1.speed));
+    mainVid.muted = v1.muteAudio || state.origVolume < 0.01;
+    mainVid.volume = Math.max(0, Math.min(1, v1.volume * state.origVolume));
+    mainVid.style.filter = cssFilterFor(v1);
+    mainVid.style.transform = `rotate(${v1.rotateDeg}deg) scaleX(${v1.flipH ? -1 : 1})`;
+    const maskMap = { Circle: "circle(44% at 50% 50%)", Rounded: "inset(2% round 26px)", Letterbox: "inset(12% 0 12% 0)" };
+    const cropStr = (v1.cropTop || v1.cropBottom || v1.cropLeft || v1.cropRight)
+      ? `inset(${v1.cropTop*100}% ${v1.cropRight*100}% ${v1.cropBottom*100}% ${v1.cropLeft*100}%)` : "none";
+    mainVid.style.clipPath = maskMap[v1.mask] || cropStr;
+    $("clipBadge").textContent = `${v1.name} · ${v1.speed}×${v1.effect !== "None" ? " · " + v1.effect : ""}`;
+  } else {
+    $("emptyStage").style.display = "grid";
+    mainVid.style.display = "none";
+    $("clipBadge").textContent = "No clip";
+  }
+
+  if (v2 && v2.pipEnabled) {
+    pipVid.style.display = "block";
+    if (activePipId !== v2.mediaId) { activePipId = v2.mediaId; pipVid.src = v2.url; }
+    pipVid.style.left = `${v2.pipX * 100}%`;
+    pipVid.style.top = `${v2.pipY * 100}%`;
+    pipVid.style.width = `${v2.pipW * 100}%`;
+    const lt = Math.max(v2.startSec, Math.min(v2.endSec, v2.startSec + (state.playhead - v2.timelinePos) * v2.speed));
+    if (forceSeek || Math.abs(pipVid.currentTime - lt) > 0.22) try { pipVid.currentTime = lt; } catch {}
+    if (state.playing) pipVid.play().catch(()=>{}); else pipVid.pause();
+  } else {
+    pipVid.style.display = "none";
+    pipVid.pause();
+  }
+
+  // Live titles & captions
+  const tl = $("textLayer");
+  tl.innerHTML = "";
+  state.texts.filter(t => state.playhead >= t.startSec && state.playhead <= t.endSec).forEach(t => {
+    const el = document.createElement("div");
+    el.className = "overlay-text";
+    el.textContent = t.text;
+    el.style.top = `${t.yFrac * 100}%`;
+    el.style.fontSize = `${Math.max(13, t.size * 0.44)}px`;
+    el.style.color = t.colorHex || "#fff";
+    if (t.bgBox) el.style.background = "rgba(0,0,0,0.58)";
+    tl.appendChild(el);
+  });
+
+  // Update playhead needle
+  const pps = getPps();
+  $("playhead").style.left = `${72 + state.playhead * pps}px`;
+}
+
+function togglePlay(force) {
+  const want = typeof force === "boolean" ? force : !state.playing;
+  if (want && totalDur() < 0.05) return;
+  state.playing = want;
+  $("playBtn").textContent = want ? "⏸" : "▶";
+  if (want) {
+    if (state.playhead >= totalDur() - 0.05) state.playhead = 0;
+    syncViewport(true);
+    mainVid.play().catch(()=>{});
+    const bg = state.audioTracks[0];
+    if (bg) {
+      if (bgAudioEl.src !== location.origin + bg.url) bgAudioEl.src = bg.url;
+      bgAudioEl.volume = Math.max(0, Math.min(1, bg.volume));
+      bgAudioEl.currentTime = Math.max(0, state.playhead - bg.startSec);
+      bgAudioEl.play().catch(()=>{});
+    }
+    let last = performance.now();
+    const tick = (now) => {
+      if (!state.playing) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      state.playhead += dt;
+      if (state.playhead >= totalDur()) {
+        state.playhead = totalDur();
+        togglePlay(false);
+        return;
+      }
+      syncViewport(false);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  } else {
+    cancelAnimationFrame(rafId);
+    mainVid.pause();
+    pipVid.pause();
+    bgAudioEl.pause();
+  }
+}
+
+const getPps = () => {
+  const w = Math.max(400, $("tlScroll").clientWidth - 72);
+  const d = Math.max(10, totalDur());
+  return (w / d) * state.zoom;
+};
+
+const snapTime = (t, ignoreIdx = -1) => {
+  t = Math.max(0, t);
+  const sl = $("snapLine");
+  if (!state.snap) { sl.style.display = "none"; return t; }
+  const th = 0.28 / state.zoom;
+  let best = th, hit = null;
+  const chk = (c) => { const d = Math.abs(t - c); if (d < best) { best = d; hit = c; } };
+  chk(0); chk(state.playhead); chk(Math.round(t * 2) / 2);
+  state.markers.forEach(m => chk(m.timeSec));
+  state.clips.forEach((c, i) => { if (i !== ignoreIdx) { chk(c.timelinePos); chk(c.timelinePos + clipLen(c)); } });
+  if (hit !== null) {
+    sl.style.display = "block";
+    sl.style.left = `${72 + hit * getPps()}px`;
+    return hit;
+  }
+  sl.style.display = "none";
+  return t;
+};
+
+function renderTimeline() {
+  const pps = getPps();
+  const dur = Math.max(12, totalDur() + 2);
+  const widthPx = Math.max($("tlScroll").clientWidth, 72 + dur * pps);
+  $("tlInner").style.width = `${widthPx}px`;
+
+  // Ruler
+  const ruler = $("ruler");
+  ruler.innerHTML = "";
+  const step = dur / state.zoom > 50 ? 10 : dur / state.zoom > 20 ? 5 : 2;
+  for (let t = 0; t <= dur; t += step) {
+    const tk = document.createElement("div");
+    tk.className = "tick";
+    tk.style.left = `${t * pps}px`;
+    tk.style.height = t % (step * 2) === 0 ? "11px" : "6px";
+    const lblOffset = t === 0 ? "left:10px" : (t + step > dur ? "right:4px;left:auto" : "");
+    tk.innerHTML = `<span style="${lblOffset}">${fmtTime(t).slice(0,5)}</span>`;
+    ruler.appendChild(tk);
+  }
+  state.markers.forEach((m, mi) => {
+    const fl = document.createElement("div");
+    fl.className = "marker-flag"; fl.style.left = `${m.timeSec * pps}px`; fl.title = m.label;
+    fl.onclick = (e) => { e.stopPropagation(); state.playhead = m.timeSec; syncViewport(true); };
+    fl.oncontextmenu = (e) => { e.preventDefault(); pushUndo(); state.markers.splice(mi, 1); renderTimeline(); };
+    ruler.appendChild(fl);
+    const ml = document.createElement("div");
+    ml.className = "marker-line"; ml.style.left = `${m.timeSec * pps}px`;
+    ruler.appendChild(ml);
+  });
+
+  // Clips on V1 & V2
+  const laneV1 = $("laneV1"), laneV2 = $("laneV2");
+  laneV1.innerHTML = ""; laneV2.innerHTML = "";
+  state.clips.forEach((c, idx) => {
+    const el = document.createElement("div");
+    el.className = `clip ${c.track === 1 ? "v2" : ""} ${state.selected === idx ? "sel" : ""}`;
+    el.style.left = `${c.timelinePos * pps}px`;
+    el.style.width = `${Math.max(30, clipLen(c) * pps)}px`;
+    const tag = c.transition !== "None" ? ` · ${c.transition}` : "";
+    el.innerHTML = `<div class="handle l"></div><div style="overflow:hidden"><div class="clip-title">${c.name}${tag}</div><div class="clip-sub">${fmtTime(clipLen(c)).slice(0,5)} · ${c.speed}×</div></div><div class="handle r"></div>`;
+    el.onpointerdown = (e) => {
+      e.stopPropagation();
+      state.selected = idx;
+      renderInspector();
+      const mode = e.target.classList.contains("l") ? "l" : e.target.classList.contains("r") ? "r" : "move";
+      el.setPointerCapture(e.pointerId);
+      const sx = e.clientX, sy = e.clientY;
+      const origPos = c.timelinePos, origStart = c.startSec, origEnd = c.endSec;
+      let pushed = false;
+      const onMove = (ev) => {
+        const dx = (ev.clientX - sx) / pps;
+        if (Math.abs(dx) < 0.02 && Math.abs(ev.clientY - sy) < 6) return;
+        if (!pushed) { pushUndo(); pushed = true; }
+        if (mode === "move") {
+          c.timelinePos = snapTime(origPos + dx, idx);
+          if (ev.clientY - sy < -28) { c.track = 1; c.pipEnabled = true; }
+          else if (ev.clientY - sy > 28) { c.track = 0; }
+        } else if (mode === "l") {
+          const ns = Math.max(0, Math.min(origEnd - 0.25, origStart + dx * c.speed));
+          const delta = (ns - origStart) / c.speed;
+          c.startSec = ns;
+          c.timelinePos = Math.max(0, origPos + delta);
+        } else {
+          c.endSec = Math.max(origStart + 0.25, Math.min(c.durationSec, origEnd + dx * c.speed));
+        }
+        renderTimeline(); syncViewport(true);
+      };
+      const onUp = () => {
+        $("snapLine").style.display = "none";
+        el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerup", onUp);
+      };
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerup", onUp);
+      renderTimeline(); syncViewport(true);
+    };
+    (c.track === 1 ? laneV2 : laneV1).appendChild(el);
+  });
+
+  // Text lane
+  const laneTx = $("laneTx"); laneTx.innerHTML = "";
+  state.texts.forEach((t) => {
+    const el = document.createElement("div");
+    el.className = "txt-block";
+    el.style.left = `${t.startSec * pps}px`;
+    el.style.width = `${Math.max(36, (t.endSec - t.startSec) * pps)}px`;
+    el.textContent = t.text;
+    laneTx.appendChild(el);
+  });
+
+  // Audio lane + real Web Audio waveform
+  const laneAu = $("laneAu"); laneAu.innerHTML = "";
+  state.audioTracks.forEach((a, ai) => {
+    const el = document.createElement("div");
+    el.className = "aud-block";
+    el.style.left = `${a.startSec * pps}px`;
+    el.style.width = `${Math.max(120, Math.max(8, totalDur()) * pps)}px`;
+    const cv = document.createElement("canvas"); cv.width = 520; cv.height = 48;
+    const peaks = state.waveCache[a.mediaId];
+    if (peaks) {
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "rgba(50,215,75,0.65)";
+      const bw = cv.width / peaks.length;
+      peaks.forEach((p, i) => { const h = Math.max(2, p * 40); ctx.fillRect(i * bw, 24 - h/2, Math.max(1, bw-1), h); });
+    }
+    el.appendChild(cv);
+    const lbl = document.createElement("div"); lbl.className = "aud-label";
+    lbl.textContent = `♪ ${a.name} (${Math.round(a.volume * 100)}%)`;
+    el.appendChild(lbl);
+    el.oncontextmenu = (e) => { e.preventDefault(); pushUndo(); state.audioTracks.splice(ai, 1); renderTimeline(); };
+    laneAu.appendChild(el);
+  });
+
+  $("playhead").style.left = `${72 + state.playhead * pps}px`;
+}
+
+function sliderHtml(id, label, min, max, step, val, fmt) {
+  return `<div class="slider-row"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"/><span id="${id}Val">${fmt(val)}</span></div>`;
+}
+const bindSlider = (id, fmt, fn) => {
+  const el = $(id); if (!el) return;
+  el.oninput = () => { const v = parseFloat(el.value); $(id+"Val").textContent = fmt(v); fn(v); syncViewport(false); };
+};
+
+function renderInspector() {
+  const b = $("inspBody");
+  const c = state.clips[state.selected];
+  if (state.tab === "media") {
+    b.innerHTML = `
+      <div class="section-title">Import Media</div>
+      <div class="grid-2">
+        <button id="impVidBtn" class="primary">+ Video</button>
+        <button id="impAudBtn">+ Music / SFX</button>
+      </div>
+      <div class="grid-2" style="margin-top:6px">
+        <button id="impSrtBtn">Import .SRT</button>
+        <button id="saveMltBtn">Save .MLT</button>
+      </div>
+      <div class="section-title">Library (${state.library.length})</div>
+      <div id="libList"></div>
+      <div class="drop-hint">Native Win32 file picker opens cleanly in front. Click any library item to add it to the timeline.</div>
+    `;
+    $("impVidBtn").onclick = async () => {
+      const r = await api("/api/pick/video");
+      if (r.ok && r.media) { state.library.push(r.media); addMediaToTimeline(r.media); }
+    };
+    $("impAudBtn").onclick = async () => {
+      const r = await api("/api/pick/audio");
+      if (r.ok && r.media) { state.library.push(r.media); addMediaToTimeline(r.media); }
+    };
+    $("impSrtBtn").onclick = async () => {
+      const r = await api("/api/pick/srt");
+      if (r.ok && r.text) importSrt(r.text);
+    };
+    $("saveMltBtn").onclick = saveMlt;
+    const list = $("libList");
+    state.library.forEach(m => {
+      const row = document.createElement("div"); row.className = "lib-item";
+      row.innerHTML = `<span>${m.isAudio ? "♪" : "🎬"}</span><span class="lib-name">${m.name}</span><span class="lib-meta">${m.isAudio ? "Audio" : `${fmtTime(m.duration).slice(0,5)}`}</span>`;
+      row.onclick = () => addMediaToTimeline(m);
+      list.appendChild(row);
+    });
+  } else if (state.tab === "color") {
+    if (!c) { b.innerHTML = `<div class="drop-hint">Select a video clip to grade color.</div>`; return; }
+    b.innerHTML = `
+      <div class="section-title">Color Grading</div>
+      ${sliderHtml("cBri", "Brightness", -0.5, 0.5, 0.01, c.brightness, v => (v>=0?"+":"")+v.toFixed(2))}
+      ${sliderHtml("cCon", "Contrast", 0.5, 2.0, 0.01, c.contrast, v => v.toFixed(2))}
+      ${sliderHtml("cSat", "Saturation", 0, 2.0, 0.01, c.saturation, v => v.toFixed(2))}
+      ${sliderHtml("cGam", "Gamma", 0.5, 2.0, 0.01, c.gamma, v => v.toFixed(2))}
+      ${sliderHtml("cHue", "Hue", -180, 180, 1, c.hue, v => `${v.toFixed(0)}°`)}
+      <div class="section-title">One-Click Looks</div>
+      <div class="grid-3">
+        <button class="chip" data-lut="neutral">Neutral</button>
+        <button class="chip" data-lut="cinema">Cinematic</button>
+        <button class="chip" data-lut="vivid">Vivid</button>
+        <button class="chip" data-lut="warm">Golden</button>
+        <button class="chip" data-lut="cool">Nordic</button>
+        <button class="chip" data-lut="bw">Mono</button>
+      </div>
+    `;
+    bindSlider("cBri", v => (v>=0?"+":"")+v.toFixed(2), v => c.brightness = v);
+    bindSlider("cCon", v => v.toFixed(2), v => c.contrast = v);
+    bindSlider("cSat", v => v.toFixed(2), v => c.saturation = v);
+    bindSlider("cGam", v => v.toFixed(2), v => c.gamma = v);
+    bindSlider("cHue", v => `${v.toFixed(0)}°`, v => c.hue = v);
+    b.querySelectorAll("[data-lut]").forEach(btn => btn.onclick = () => {
+      pushUndo();
+      const l = btn.dataset.lut;
+      Object.assign(c, { brightness: 0, contrast: 1, saturation: 1, gamma: 1, hue: 0, effect: "None" });
+      if (l === "cinema") { c.contrast = 1.18; c.saturation = 0.88; c.brightness = -0.04; }
+      if (l === "vivid") { c.contrast = 1.12; c.saturation = 1.38; }
+      if (l === "warm") { c.effect = "Warm"; c.saturation = 1.1; }
+      if (l === "cool") { c.effect = "Cool"; }
+      if (l === "bw") { c.effect = "Grayscale"; c.contrast = 1.16; }
+      renderInspector(); syncViewport(false);
+    });
+  } else if (state.tab === "fx") {
+    if (!c) { b.innerHTML = `<div class="drop-hint">Select a video clip for effects, PiP, chroma key, masks, speed & crop.</div>`; return; }
+    const fxs = ["None","Grayscale","Sepia","Invert","Blur","Sharpen","Vignette","Warm","Cool","Vintage"];
+    const trs = ["None","Crossfade","FadeBlack","SlideLeft","WipeRight"];
+    const masks = ["None","Circle","Rounded","Letterbox"];
+    b.innerHTML = `
+      <div class="section-title">Effects & Filters</div>
+      <div class="grid-5">${fxs.map(f => `<button class="chip ${c.effect===f?"active":""}" data-fx="${f}">${f==="Grayscale"?"B&W":f}</button>`).join("")}</div>
+      <div class="section-title">Transition</div>
+      <div class="grid-3">${trs.map(t => `<button class="chip ${c.transition===t?"active":""}" data-tr="${t}">${t}</button>`).join("")}</div>
+      <div class="section-title">Transform & Time</div>
+      <div class="grid-4">
+        <button class="chip" id="rotBtn">${c.rotateDeg}°</button>
+        <button class="chip ${c.flipH?"active":""}" id="flipBtn">Flip</button>
+        <button class="chip ${c.freezeSec>0?"active":""}" id="frzBtn">+2s Frz</button>
+        <button class="chip ${c.stabilize?"active":""}" id="stabBtn">Stabilize</button>
+      </div>
+      ${sliderHtml("cSpd", "Speed", 0.25, 4.0, 0.25, c.speed, v => `${v.toFixed(2)}×`)}
+      <div class="section-title">Mask & Overlay</div>
+      <div class="grid-4">${masks.map(m => `<button class="chip ${c.mask===m?"active":""}" data-mk="${m}">${m}</button>`).join("")}</div>
+      <div class="grid-2" style="margin-top:6px">
+        <button class="chip ${c.track===1?"active":""}" id="pipBtn">${c.track===1?"PiP V2 On":"Send to V2 PiP"}</button>
+        <button class="chip ${c.chromaEnabled?"active":""}" id="chrBtn">Green Screen</button>
+      </div>
+      ${c.track===1 ? sliderHtml("pipX", "PiP X", 0, 0.85, 0.01, c.pipX, v => `${Math.round(v*100)}%`) + sliderHtml("pipY", "PiP Y", 0, 0.85, 0.01, c.pipY, v => `${Math.round(v*100)}%`) + sliderHtml("pipW", "PiP Size", 0.12, 0.75, 0.01, c.pipW, v => `${Math.round(v*100)}%`) : ""}
+      ${c.chromaEnabled ? sliderHtml("chSim", "Key Sim", 0.05, 0.6, 0.01, c.chromaSim, v => v.toFixed(2)) : ""}
+      <div class="section-title">Crop</div>
+      ${sliderHtml("crT", "Top", 0, 0.4, 0.01, c.cropTop, v => `${Math.round(v*100)}%`)}
+      ${sliderHtml("crL", "Left", 0, 0.4, 0.01, c.cropLeft, v => `${Math.round(v*100)}%`)}
+    `;
+    b.querySelectorAll("[data-fx]").forEach(el => el.onclick = () => { pushUndo(); c.effect = el.dataset.fx; renderInspector(); syncViewport(false); });
+    b.querySelectorAll("[data-tr]").forEach(el => el.onclick = () => { pushUndo(); c.transition = el.dataset.tr; renderInspector(); renderTimeline(); });
+    b.querySelectorAll("[data-mk]").forEach(el => el.onclick = () => { pushUndo(); c.mask = el.dataset.mk; renderInspector(); syncViewport(false); });
+    $("rotBtn").onclick = () => { pushUndo(); c.rotateDeg = (c.rotateDeg + 90) % 360; renderInspector(); syncViewport(false); };
+    $("flipBtn").onclick = () => { pushUndo(); c.flipH = !c.flipH; renderInspector(); syncViewport(false); };
+    $("frzBtn").onclick = () => { pushUndo(); c.freezeSec = c.freezeSec > 0 ? 0 : 2.0; renderInspector(); renderTimeline(); };
+    $("stabBtn").onclick = () => { pushUndo(); c.stabilize = !c.stabilize; renderInspector(); };
+    $("pipBtn").onclick = () => { pushUndo(); c.track = c.track === 1 ? 0 : 1; c.pipEnabled = c.track === 1; renderInspector(); renderTimeline(); syncViewport(true); };
+    $("chrBtn").onclick = () => { pushUndo(); c.chromaEnabled = !c.chromaEnabled; renderInspector(); };
+    bindSlider("cSpd", v => `${v.toFixed(2)}×`, v => { c.speed = v; renderTimeline(); });
+    bindSlider("pipX", v => `${Math.round(v*100)}%`, v => c.pipX = v);
+    bindSlider("pipY", v => `${Math.round(v*100)}%`, v => c.pipY = v);
+    bindSlider("pipW", v => `${Math.round(v*100)}%`, v => c.pipW = v);
+    bindSlider("chSim", v => v.toFixed(2), v => c.chromaSim = v);
+    bindSlider("crT", v => `${Math.round(v*100)}%`, v => c.cropTop = v);
+    bindSlider("crL", v => `${Math.round(v*100)}%`, v => c.cropLeft = v);
+  } else if (state.tab === "text") {
+    b.innerHTML = `
+      <div class="section-title">Add Title / Caption</div>
+      <input type="text" id="txtInput" placeholder="Enter title or subtitle…" />
+      <div class="grid-2" style="margin-top:6px">
+        <button class="primary" id="addTitleBtn">+ Title</button>
+        <button id="addCapBtn">+ Caption</button>
+      </div>
+      <div class="section-title">Overlays (${state.texts.length})</div>
+      <div id="txtList"></div>
+    `;
+    const addT = (isCap) => {
+      pushUndo();
+      const val = $("txtInput").value.trim() || (isCap ? "Subtitle text" : "Headline Title");
+      state.texts.push({ text: val, startSec: state.playhead, endSec: state.playhead + 3.5, xFrac: 0.5, yFrac: isCap ? 0.86 : 0.16, size: isCap ? 36 : 58, colorHex: "#ffffff", bgBox: isCap, isCaption: isCap });
+      $("txtInput").value = ""; renderInspector(); renderTimeline(); syncViewport(false);
+    };
+    $("addTitleBtn").onclick = () => addT(false);
+    $("addCapBtn").onclick = () => addT(true);
+    const l = $("txtList");
+    state.texts.forEach((t, ti) => {
+      const row = document.createElement("div"); row.className = "lib-item";
+      row.innerHTML = `<span class="lib-name">${t.text}</span><button class="chip" style="padding:2px 7px">✕</button>`;
+      row.querySelector("button").onclick = () => { pushUndo(); state.texts.splice(ti, 1); renderInspector(); renderTimeline(); syncViewport(false); };
+      l.appendChild(row);
+    });
+  } else if (state.tab === "audio") {
+    const afxs = ["None","BassBoost","Treble","Echo","Radio","Compress"];
+    b.innerHTML = `
+      <div class="section-title">Master & Clip Audio</div>
+      ${sliderHtml("mVol", "Master", 0, 1.5, 0.05, state.origVolume, v => `${Math.round(v*100)}%`)}
+      ${c ? `
+        ${sliderHtml("aVol", "Clip Vol", 0, 1.5, 0.05, c.volume, v => `${Math.round(v*100)}%`)}
+        ${sliderHtml("aFi", "Fade In", 0, 3, 0.1, c.fadeIn, v => `${v.toFixed(1)}s`)}
+        ${sliderHtml("aFo", "Fade Out", 0, 3, 0.1, c.fadeOut, v => `${v.toFixed(1)}s`)}
+        <div class="grid-2" style="margin:6px 0">
+          <button class="chip ${c.muteAudio?"active":""}" id="muteBtn">${c.muteAudio?"Muted":"Mute Clip"}</button>
+          <button class="chip ${c.denoise?"active":""}" id="dnBtn">Noise Reduce</button>
+        </div>
+        <div class="section-title">Audio FX</div>
+        <div class="grid-3">${afxs.map(x => `<button class="chip ${c.audioFx===x?"active":""}" data-afx="${x}">${x}</button>`).join("")}</div>
+      ` : `<div class="drop-hint">Select a clip to tune clip audio, fades, denoise & FX.</div>`}
+      <div class="section-title">Soundtrack</div>
+      <button id="addSndBtn" style="width:100%">+ Import Music / SFX</button>
+    `;
+    bindSlider("mVol", v => `${Math.round(v*100)}%`, v => state.origVolume = v);
+    if (c) {
+      bindSlider("aVol", v => `${Math.round(v*100)}%`, v => c.volume = v);
+      bindSlider("aFi", v => `${v.toFixed(1)}s`, v => c.fadeIn = v);
+      bindSlider("aFo", v => `${v.toFixed(1)}s`, v => c.fadeOut = v);
+      $("muteBtn").onclick = () => { pushUndo(); c.muteAudio = !c.muteAudio; renderInspector(); syncViewport(false); };
+      $("dnBtn").onclick = () => { pushUndo(); c.denoise = !c.denoise; renderInspector(); };
+      b.querySelectorAll("[data-afx]").forEach(el => el.onclick = () => { pushUndo(); c.audioFx = el.dataset.afx; renderInspector(); });
+    }
+    $("addSndBtn").onclick = async () => {
+      const r = await api("/api/pick/audio");
+      if (r.ok && r.media) { state.library.push(r.media); addMediaToTimeline(r.media); }
+    };
+  } else {
+    b.innerHTML = `
+      <div class="section-title">Render Engine</div>
+      <div class="lib-item" style="cursor:default">
+        <span class="lib-name">${state.info.melt ? "MLT Framework 7.43 (Shotcut engine)" : "FFmpeg fallback"}</span>
+      </div>
+      <div class="section-title">Output Folder</div>
+      <div style="font-size:11.5px;color:var(--dim);word-break:break-all;margin-bottom:10px">${state.info.outputDir}</div>
+      <button id="expBigBtn" class="primary" style="width:100%;padding:9px">Render & Export ${state.format.toUpperCase()}</button>
+      <div class="grid-2" style="margin-top:8px">
+        <button id="mltSave2Btn">Save .MLT Project</button>
+        <button id="revealBtn" ${state.lastOutput?"":"disabled"}>Show File</button>
+      </div>
+    `;
+    $("expBigBtn").onclick = doExport;
+    $("mltSave2Btn").onclick = saveMlt;
+    $("revealBtn").onclick = () => api("/api/reveal");
+  }
+}
+
+function importSrt(raw) {
+  pushUndo();
+  let added = 0;
+  const parseTs = (s) => {
+    const p = s.trim().replace(",", ".").split(":");
+    return p.length === 3 ? (+p[0])*3600 + (+p[1])*60 + (+p[2]) : null;
+  };
+  raw.replace(/\r\n/g, "\n").split("\n\n").forEach(block => {
+    const lines = block.split("\n").map(x => x.trim()).filter(Boolean);
+    const ti = lines.findIndex(l => l.includes("-->"));
+    if (ti < 0) return;
+    const [a, b] = lines[ti].split("-->");
+    const st = parseTs(a), en = parseTs(b);
+    const txt = lines.slice(ti + 1).join(" ");
+    if (st !== null && en !== null && txt) {
+      state.texts.push({ text: txt, startSec: st, endSec: Math.max(st+0.5, en), xFrac: 0.5, yFrac: 0.86, size: 36, colorHex: "#fff", bgBox: true, isCaption: true });
+      added++;
+    }
+  });
+  renderAll(); syncViewport(false); toast(`Imported ${added} caption(s)`);
+}
+
+const projectPayload = () => ({
+  preset: state.preset, format: state.format, origVolume: state.origVolume,
+  clips: state.clips, audioTracks: state.audioTracks, texts: state.texts, markers: state.markers,
+});
+
+async function saveMlt() {
+  if (!state.clips.length) return toast("Add a clip first");
+  const r = await api("/api/save-mlt", "POST", projectPayload());
+  if (r.ok) { state.lastOutput = r.path; toast("Saved Shotcut/Kdenlive .mlt project"); renderInspector(); }
+  else toast("Error: " + r.error);
+}
+
+async function doExport() {
+  if (!state.clips.length) return toast("Add a clip first");
+  $("exportBtn").disabled = true; $("exportBtn").textContent = "Rendering…";
+  toast("Rendering with MLT 7…");
+  const r = await api("/api/export", "POST", projectPayload());
+  $("exportBtn").disabled = false; $("exportBtn").textContent = "Export";
+  if (r.ok) {
+    state.lastOutput = r.output;
+    toast(`Exported via ${r.engine}!`);
+    renderInspector();
+  } else toast("Export failed: " + r.error);
+}
+
+const splitClip = () => {
+  const idx = state.clips.findIndex(c => state.playhead > c.timelinePos + 0.15 && state.playhead < c.timelinePos + clipLen(c) - 0.15);
+  if (idx < 0) return toast("Place playhead inside a clip to split");
+  pushUndo();
+  const c = state.clips[idx];
+  const cut = c.startSec + (state.playhead - c.timelinePos) * c.speed;
+  const second = { ...c, startSec: cut, timelinePos: state.playhead, transition: "None" };
+  c.endSec = cut; c.freezeSec = 0;
+  state.clips.splice(idx + 1, 0, second);
+  state.selected = idx + 1;
+  renderAll(); toast("Split clip");
+};
+
+const deleteClip = (ripple) => {
+  if (state.selected < 0 || !state.clips[state.selected]) return;
+  pushUndo();
+  const gone = state.clips.splice(state.selected, 1)[0];
+  if (ripple && gone.track === 0) {
+    const gap = clipLen(gone);
+    state.clips.forEach(c => { if (c.track === 0 && c.timelinePos >= gone.timelinePos) c.timelinePos = Math.max(0, c.timelinePos - gap); });
+  }
+  state.selected = Math.min(state.selected, state.clips.length - 1);
+  renderAll(); syncViewport(true);
+};
+
+function renderAll() { renderInspector(); renderTimeline(); updateUndoBtns(); }
+
+// Wire top controls
+$("presetSel").onchange = (e) => { state.preset = e.target.value; syncViewport(false); };
+$("undoBtn").onclick = doUndo;
+$("redoBtn").onclick = doRedo;
+$("exportBtn").onclick = doExport;
+$("previewMltBtn").onclick = async () => {
+  if (!state.clips.length) return toast("Add a clip first");
+  togglePlay(false);
+  const r = await api("/api/preview-mlt", "POST", projectPayload());
+  toast(r.ok ? "Launched MLT SDL2 preview" : "Preview error: " + r.error);
+};
+$("shotcutBtn").onclick = async () => {
+  if (!state.clips.length) return toast("Add a clip first");
+  togglePlay(false);
+  const r = await api("/api/open-shotcut", "POST", projectPayload());
+  toast(r.ok ? "Opened project in Shotcut" : "Shotcut error: " + r.error);
+};
+$("playBtn").onclick = () => togglePlay();
+$("fsBtn").onclick = () => {
+  if (!document.fullscreenElement) $("viewport").requestFullscreen?.();
+  else document.exitFullscreen?.();
+};
+$("prevMarkBtn").onclick = () => {
+  const m = [...state.markers].reverse().find(x => x.timeSec < state.playhead - 0.05);
+  if (m) { state.playhead = m.timeSec; syncViewport(true); }
+};
+$("nextMarkBtn").onclick = () => {
+  const m = state.markers.find(x => x.timeSec > state.playhead + 0.05);
+  if (m) { state.playhead = m.timeSec; syncViewport(true); }
+};
+$("splitBtn").onclick = splitClip;
+$("copyBtn").onclick = () => { if (state.clips[state.selected]) { state.clipboard = { ...state.clips[state.selected] }; toast("Copied clip"); } };
+$("pasteBtn").onclick = () => { if (state.clipboard) { pushUndo(); state.clips.push({ ...state.clipboard, timelinePos: state.playhead }); state.selected = state.clips.length - 1; renderAll(); } };
+$("dupBtn").onclick = () => { const c = state.clips[state.selected]; if (c) { pushUndo(); state.clips.push({ ...c, timelinePos: c.timelinePos + clipLen(c) }); state.selected = state.clips.length - 1; renderAll(); } };
+$("delBtn").onclick = () => deleteClip(false);
+$("ripDelBtn").onclick = () => deleteClip(true);
+$("markBtn").onclick = () => { pushUndo(); state.markers.push({ timeSec: state.playhead, label: `Chapter ${state.markers.length + 1}` }); renderTimeline(); toast("Marker added"); };
+$("snapBtn").onclick = () => { state.snap = !state.snap; $("snapBtn").classList.toggle("active", state.snap); };
+$("zoomInBtn").onclick = () => { state.zoom = Math.min(8, state.zoom * 1.3); $("zoomLbl").textContent = `${Math.round(state.zoom*100)}%`; renderTimeline(); };
+$("zoomOutBtn").onclick = () => { state.zoom = Math.max(0.5, state.zoom / 1.3); $("zoomLbl").textContent = `${Math.round(state.zoom*100)}%`; renderTimeline(); };
+
+$("fmtSeg").querySelectorAll("button").forEach(b => b.onclick = () => {
+  state.format = b.dataset.fmt;
+  $("fmtSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+});
+$("inspTabs").querySelectorAll("button").forEach(b => b.onclick = () => {
+  state.tab = b.dataset.tab;
+  $("inspTabs").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  renderInspector();
+});
+$("modeSeg").querySelectorAll("button").forEach(b => b.onclick = () => {
+  state.editMode = b.dataset.mode;
+  $("modeSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+});
+
+// Ruler 1:1 scrub
+const ruler = $("ruler");
+const scrubAt = (clientX) => {
+  const r = ruler.getBoundingClientRect();
+  state.playhead = Math.max(0, Math.min(totalDur(), snapTime((clientX - r.left) / getPps())));
+  syncViewport(true);
+};
+ruler.onpointerdown = (e) => {
+  ruler.setPointerCapture(e.pointerId);
+  scrubAt(e.clientX);
+  const mv = (ev) => scrubAt(ev.clientX);
+  const up = () => { $("snapLine").style.display = "none"; ruler.removeEventListener("pointermove", mv); ruler.removeEventListener("pointerup", up); };
+  ruler.addEventListener("pointermove", mv);
+  ruler.addEventListener("pointerup", up);
+};
+
+// Keyboard shortcuts
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+  else if (e.key.toLowerCase() === "s" && !e.ctrlKey) splitClip();
+  else if (e.ctrlKey && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); doUndo(); }
+  else if (e.ctrlKey && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); doRedo(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "c") { $("copyBtn").click(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "v") { $("pasteBtn").click(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === "d") { e.preventDefault(); $("dupBtn").click(); }
+  else if (e.key === "Delete") deleteClip(e.shiftKey);
+  else if (e.key.toLowerCase() === "m") $("markBtn").click();
+  else if (e.key.toLowerCase() === "f") $("fsBtn").click();
+  else if (e.key === "ArrowLeft" || e.key.toLowerCase() === "j") { state.playhead = Math.max(0, state.playhead - (e.shiftKey?2:0.5)); syncViewport(true); }
+  else if (e.key === "ArrowRight" || e.key.toLowerCase() === "l") { state.playhead = Math.min(totalDur(), state.playhead + (e.shiftKey?2:0.5)); syncViewport(true); }
+  else if (e.key === "Home") { state.playhead = 0; syncViewport(true); }
+  else if (e.key === "End") { state.playhead = totalDur(); syncViewport(true); }
+  else if (e.key === "+" || e.key === "=") $("zoomInBtn").click();
+  else if (e.key === "-") $("zoomOutBtn").click();
+});
+
+// Init & heartbeat
+(async () => {
+  try {
+    const info = await api("/api/info", "GET");
+    state.info = info;
+    const pill = $("mltPill");
+    if (info.melt) { pill.textContent = "MLT 7.43 Ready"; pill.className = "pill"; }
+    else { pill.textContent = "FFmpeg Mode"; pill.className = "pill warn"; }
+    if (!info.shotcut) $("shotcutBtn").style.display = "none";
+    if (!info.melt) $("previewMltBtn").style.display = "none";
+    (info.initialMedia || []).forEach(m => { state.library.push(m); addMediaToTimeline(m); });
+  } catch { $("mltPill").textContent = "Offline Preview"; }
+  renderAll(); syncViewport(false);
+  setInterval(() => api("/api/heartbeat").catch(()=>{}), 5000);
+  window.addEventListener("beforeunload", () => navigator.sendBeacon?.(`/api/quit?t=${TOKEN}`));
+})();
+</script>
+</body>
+</html>
