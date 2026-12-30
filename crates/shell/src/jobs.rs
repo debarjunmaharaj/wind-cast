@@ -72,6 +72,12 @@ pub enum Msg {
     RainmeterImported(Result<Vec<wind_cast_core::rainmeter::ImportedSkin>, String>),
     RecordDir(String),
     FfmpegPath(String),
+    StudioClipLoaded(String, String, f64, bool, u32, u32),
+    StudioAudioLoaded(String, String),
+    StudioSrtLoaded(String),
+    StudioFrameReady,
+    StudioScrubFrame(Pixels),
+    StudioExported(Result<String, String>),
 }
 
 /// A way back to the interface's thread, which it wakes up.
@@ -157,6 +163,50 @@ pub fn pick_ffmpeg(link: &Link) {
         if let Some(p) = crate::pick::exe_file() {
             link.send(Msg::FfmpegPath(p));
         }
+    });
+}
+pub fn pick_studio_video(link: &Link, custom_ffmpeg: String, owners: (isize, isize)) {
+    let link = link.clone();
+    thread("studio-vid", move || {
+        if let Some(p) = crate::pick::video_file(owners) {
+            let (dur, has_audio, w, h) = os::editor::probe_clip(&custom_ffmpeg, &p);
+            let name = std::path::Path::new(&p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.clone());
+            link.send(Msg::StudioClipLoaded(p, name, dur, has_audio, w, h));
+        }
+    });
+}
+pub fn load_studio_clip(link: &Link, custom_ffmpeg: String, path: String) {
+    let link = link.clone();
+    thread("studio-load", move || {
+        let (dur, has_audio, w, h) = os::editor::probe_clip(&custom_ffmpeg, &path);
+        let name = std::path::Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.clone());
+        link.send(Msg::StudioClipLoaded(path, name, dur, has_audio, w, h));
+    });
+}
+pub fn pick_studio_audio(link: &Link, owners: (isize, isize)) {
+    let link = link.clone();
+    thread("studio-aud", move || {
+        if let Some(p) = crate::pick::audio_file(owners) {
+            let name = std::path::Path::new(&p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.clone());
+            link.send(Msg::StudioAudioLoaded(p, name));
+        }
+    });
+}
+pub fn pick_studio_srt(link: &Link, owners: (isize, isize)) {
+    let link = link.clone();
+    thread("studio-srt", move || {
+        if let Some(p) = crate::pick::srt_file(owners) {
+            if let Ok(raw) = std::fs::read_to_string(&p) {
+                link.send(Msg::StudioSrtLoaded(raw));
+            }
+        }
+    });
+}
+pub fn export_studio(link: &Link, custom_ffmpeg: String, tl: wind_cast_core::editor::Timeline, output: String) {
+    let link = link.clone();
+    thread("studio-exp", move || {
+        let res = os::editor::export(&custom_ffmpeg, &tl, &output).map(|p| p.to_string_lossy().into_owned());
+        link.send(Msg::StudioExported(res));
     });
 }
 

@@ -56,7 +56,7 @@ pub fn size(st: &State, ctx: Ctx, q: Quick) -> (f32, f32) {
             let sliders = 1.0 + brightness(st, ctx).is_some() as u8 as f32;
             let n = tray(st).len().div_ceil(TRAY_COLS) as f32;
             let rec_banner = if st.recording.is_some() { 54.0 } else { 0.0 };
-            PAD * 2.0 + rec_banner + 2.0 * 64.0 + 10.0 + 14.0 + (sliders * 46.0 + 12.0) + 12.0 + 2.0 * 68.0 + 10.0 + 12.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 40.0
+            PAD * 2.0 + rec_banner + 2.0 * 64.0 + 10.0 + 14.0 + (sliders * 46.0 + 12.0) + 12.0 + 2.0 * 68.0 + 10.0 + 44.0 + 10.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 40.0
         }
         Quick::Wifi | Quick::Bluetooth => 440.0,
         Quick::Calc => 458.0,
@@ -247,6 +247,11 @@ fn main(ui: &mut Ui, mut a: Rect) {
     } else {
         shortcuts(ui, tiles);
     }
+    // Explicit labeled launch row for standalone MLT-powered Video Editor (wind-cast-studio.exe) & Emoji picker.
+    let tools = a.cut_top(44.0).columns(2, 10.0);
+    a.cut_top(10.0);
+    ui.button(tools[0], Some(g::CAMERA), "Video Editor", Kind::Primary, Act::LaunchStudio);
+    ui.button(tools[1], Some(g::SUN), "Emoji Picker", Kind::Normal, Act::Open(What::Emoji));
     let icons = tray(st);
     if !icons.is_empty() {
         let mut heading = a.cut_top(28.0).inset(4.0, 0.0);

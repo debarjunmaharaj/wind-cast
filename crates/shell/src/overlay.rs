@@ -62,7 +62,7 @@ pub fn panel_owner(w: &What) -> Option<Island> {
     }
 }
 pub fn in_the_middle(w: &What) -> bool {
-    matches!(w, What::Settings(_) | What::Welcome(_) | What::Switcher)
+    matches!(w, What::Settings(_) | What::Welcome(_) | What::Switcher | What::Studio)
 }
 
 /// How much of the bar a screen shows.
@@ -271,9 +271,10 @@ impl Overlay {
             }
             None => Backdrop::Live,
         };
-        let mode = match st.cfg.look.glass {
-            wind_cast_core::config::Glass::Liquid => GlassMode::Liquid,
-            wind_cast_core::config::Glass::Minimal => GlassMode::Minimal,
+        let mode = match (st.cfg.look.glass, st.cfg.look.surface) {
+            (_, wind_cast_core::themes::SurfaceShape::Bare) => GlassMode::Minimal,
+            (wind_cast_core::config::Glass::Liquid, _) => GlassMode::Liquid,
+            (wind_cast_core::config::Glass::Minimal, _) => GlassMode::Minimal,
             _ => GlassMode::Standard,
         };
         self.style = GlassStyle::new_with_mode(&self.gfx, backdrop, mode, self.scale, Self::shadow(st))?;
@@ -609,7 +610,7 @@ impl Overlay {
         }
         for s in self.bar.iter().filter(|b| self.side.shows(b.0)).map(|b| &b.1).chain([&self.pop, &self.sheet, &self.menu].into_iter().flatten()) {
             let r = px(s.rect, k);
-            v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, (views::radius(&s.what, s.rect.h) * k) as i32));
+            v.push((r.x as i32, r.y as i32, r.right() as i32, r.bottom() as i32, (views::radius_for(st, &s.what, s.rect.h) * k) as i32));
         }
         if v != self.region {
             let bounds = wind_cast_core::layout::input_bounds(&v, self.m.w, self.m.h);

@@ -234,6 +234,38 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             st.calc_result = "768".into();
             What::Quick(Quick::Calc)
         }
+        "studio" => {
+            st.last_recording = Some(r"C:\Users\Demo\Videos\wind-cast\wind-cast-20261230-112000.mp4".into());
+            st.studio.add_clip(r"C:\Videos\intro.mp4".into(), "wind-cast-intro.mp4".into(), 14.5, true, 1920, 1080);
+            st.studio.add_clip(r"C:\Videos\demo.mp4".into(), "screen-demo.mp4".into(), 22.0, false, 1920, 1080);
+            st.studio.clips[1].transition = wind_cast_core::editor::Transition::Crossfade;
+            st.studio.clips[0].effect = wind_cast_core::editor::Effect::Warm;
+            st.studio.add_clip(r"C:\Videos\facecam.mp4".into(), "facecam-pip.mp4".into(), 12.0, true, 1280, 720);
+            st.studio.clips[2].track = 1;
+            st.studio.clips[2].timeline_pos = 4.0;
+            st.studio.clips[2].pip = Some((0.66, 0.06, 0.28));
+            st.studio.set_audio(r"C:\Music\lofi.mp3".into(), "lofi-bed.mp3".into());
+            st.studio.playhead = 6.2;
+            st.studio.add_text("Wind-cast Studio".into(), false);
+            st.studio.add_marker("Intro".into());
+            st.studio.selected = Some(0);
+            st.studio.status = "3 clips · 36.5s · Ready to export".into();
+            What::Studio
+        }
+        "emoji" => What::Emoji,
+        "sunny-bar" => {
+            st.cfg.bar.order.insert(st.cfg.bar.order.len().saturating_sub(1), Island::Sunny);
+            st.cfg.look.festive_lights = true;
+            st.cfg.look.solis_theme = wind_cast_core::themes::SolisTheme::Aurora;
+            st.pal = st.cfg.look.solis_theme.apply(st.pal, st.cfg.look.tint);
+            return Some(vec![]);
+        }
+        "settings-look-themes" => {
+            st.cfg.look.solis_theme = wind_cast_core::themes::SolisTheme::Sunset;
+            st.cfg.look.festive_lights = true;
+            st.pal = st.cfg.look.solis_theme.apply(st.pal, st.cfg.look.tint);
+            What::Settings(Page::Look)
+        }
         "mixer" | "mixer-empty" => {
             st.mixer = true;
             if name == "mixer-empty" {
@@ -398,7 +430,7 @@ fn layers(gfx: &Rc<Gfx>, demo: impl Fn() -> State, mut icons: std::collections::
                 sprites.push(serde_json::json!({ "key": s.key, "at": four(s.r), "file": name }));
             }
             let view = serde_json::json!({
-                "file": file(""), "at": four(r), "radius": views::radius(&what, r.h), "sprites": sprites,
+                "file": file(""), "at": four(r), "radius": views::radius_for(&st, &what, r.h), "sprites": sprites,
                 "ring": out.ring.map(|(r, q)| serde_json::json!([r.x, r.y, r.w, r.h, q])),
                 "wave": out.wave.map(|(r, c)| serde_json::json!({ "at": four(r), "colour": hex(c) })),
                 "caret": out.caret.map(four),
@@ -511,13 +543,13 @@ fn paint(gfx: &Rc<Gfx>, st: &State, list: &[What], scale: f32) -> Result<(u32, u
                 for (i, r) in all {
                     let r = r.offset(0.0, h - ctx.h);
                     let what = What::Island(i);
-                    glass(p, st, r, views::radius(&what, r.h));
+                    glass(p, st, r, views::radius_for(st, &what, r.h));
                     view(p, st, ctx, &what, r);
                 }
             }
             Some(x) => {
                 let r = rect(40.0, 40.0, w - 80.0, h - 80.0);
-                glass(p, st, r, views::radius(x, r.h));
+                glass(p, st, r, views::radius_for(st, x, r.h));
                 view(p, st, ctx, x, r);
             }
         }

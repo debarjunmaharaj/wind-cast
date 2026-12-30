@@ -372,6 +372,13 @@ pub fn raise(h: isize) {
         let _ = SetWindowPos(hwnd(h), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
     }
 }
+/// Temporarily lower or restore topmost z-order (e.g., while an owned file dialog is open).
+pub fn topmost(h: isize, on: bool) {
+    unsafe {
+        let z = if on { HWND_TOPMOST } else { HWND_NOTOPMOST };
+        let _ = SetWindowPos(hwnd(h), Some(z), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+}
 pub fn destroy(h: isize) {
     unsafe {
         let _ = DestroyWindow(hwnd(h));

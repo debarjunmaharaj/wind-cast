@@ -111,6 +111,7 @@ pub enum Island {
     ScreenTime,
     Wallpaper,
     Tray,
+    Sunny,
     ShowDesktop,
 }
 
@@ -128,6 +129,7 @@ impl Island {
         Island::ScreenTime,
         Island::Wallpaper,
         Island::Tray,
+        Island::Sunny,
         Island::ShowDesktop,
     ];
     /// The pill and the apps are the bar itself; the rest can be switched off.
@@ -220,6 +222,16 @@ pub struct Look {
     pub speed: MotionSpeed,
     pub marquee: bool,
     pub album_colour: bool,
+    /// Solis 32-theme palette override (`Auto` follows Wind-cast wallpaper/system).
+    pub solis_theme: crate::themes::SolisTheme,
+    /// Bar background surface style (`Islands`, `Strip`, `Bare`, `Classic`).
+    pub surface: crate::themes::SurfaceShape,
+    /// Corner roundness preset (`Soft`, `Round`, `Sharp`).
+    pub corner: crate::themes::CornerShape,
+    /// Calm mode: disables decorative motion & lights (saves battery/CPU).
+    pub calm: bool,
+    /// Solis-inspired festive string of soft lights along the bar edge.
+    pub festive_lights: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -376,6 +388,11 @@ impl Default for Look {
             speed: MotionSpeed::Normal,
             marquee: true,
             album_colour: true,
+            solis_theme: crate::themes::SolisTheme::Auto,
+            surface: crate::themes::SurfaceShape::Islands,
+            corner: crate::themes::CornerShape::Soft,
+            calm: false,
+            festive_lights: false,
         }
     }
 }

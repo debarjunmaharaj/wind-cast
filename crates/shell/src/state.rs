@@ -2,9 +2,10 @@
 use wind_cast_compose::Bitmap;
 use wind_cast_core::agents::{Agent, Phase};
 use wind_cast_core::color::{Color, Palette};
-use wind_cast_core::config::{Agents, AppsOn, Config, Island};
+use wind_cast_core::config::{Agents, AppsOn, Config, Island, RecordFormat};
 use wind_cast_core::date::{minutes, Date};
 use wind_cast_core::edit::TextBox;
+use wind_cast_core::editor::{AudioFx, EditMode, Effect, MaskShape, ProjectPreset, StudioTab, Timeline, Transition};
 use wind_cast_core::feeds::{Town, Weather};
 use wind_cast_core::ics::Event;
 use wind_cast_core::release::{Release, Version};
@@ -45,6 +46,8 @@ pub enum What {
     Menu(Menu),
     Tip(String),
     Settings(Page),
+    Studio,
+    Emoji,
     Welcome(u8),
 }
 
@@ -119,6 +122,10 @@ pub enum Field {
     Filter,
     /// The search in what was copied.
     Clips,
+    /// Search in the Emoji / Kaomoji picker.
+    Emoji,
+    /// Title / caption text editor inside Wind-cast Studio.
+    StudioText,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -130,6 +137,21 @@ pub enum Slide {
     Tint,
     IconSize,
     SkinOpacity,
+    StudioOrigVol,
+    StudioBgVol,
+    StudioClipVol,
+    StudioFadeIn,
+    StudioFadeOut,
+    StudioBright,
+    StudioContrast,
+    StudioSat,
+    StudioGamma,
+    StudioHue,
+    StudioCrop(u8),
+    StudioPip(u8),
+    StudioChromaSim,
+    StudioChromaBlend,
+    StudioTransDur,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -242,6 +264,63 @@ pub enum Act {
     OpenRecordDir,
     PickFfmpeg,
     CalcKey(char),
+    LaunchStudio,
+    StudioAddVideo,
+    StudioAddAudio,
+    StudioAddLastRec,
+    StudioImportSrt,
+    StudioExportSrt,
+    StudioLibraryAdd(usize),
+    StudioRemoveAudio(usize),
+    StudioSelectAudio(usize),
+    StudioClearAudio,
+    StudioSelect(usize),
+    StudioScrub(f64),
+    StudioPlayPause,
+    StudioPlayExternal(bool),
+    StudioSplit,
+    StudioTrimStart(f64),
+    StudioTrimEnd(f64),
+    StudioSpeed,
+    StudioFreeze,
+    StudioRotate,
+    StudioFlip,
+    StudioMute,
+    StudioDenoise,
+    StudioStabilize,
+    StudioToggleLayer,
+    StudioTogglePip,
+    StudioChromaToggle,
+    StudioChromaColor(String),
+    StudioMask(MaskShape),
+    StudioEffect(Effect),
+    StudioTransition(Transition),
+    StudioAudioFx(AudioFx),
+    StudioColorReset,
+    StudioKeyframeAdd,
+    StudioKeyframeClear,
+    StudioAddText(bool),
+    StudioDeleteText(usize),
+    StudioTextBoxToggle(usize),
+    StudioMarkerAdd,
+    StudioMarkerJump(bool),
+    StudioEditMode(EditMode),
+    StudioSnapToggle,
+    StudioZoom(f32),
+    StudioPreset(ProjectPreset),
+    StudioTab(StudioTab),
+    StudioFullscreenToggle,
+    StudioUndo,
+    StudioRedo,
+    StudioCopy,
+    StudioPaste,
+    StudioDuplicate,
+    StudioMove(isize),
+    StudioDelete(bool),
+    StudioFormat(RecordFormat),
+    StudioExport,
+    StudioOpenOutput,
+    EmojiTab(u8),
     ResetSkins,
     Autostart(bool),
     Claude(Claude),
@@ -371,6 +450,13 @@ pub struct State {
     pub skin_edit: bool,
     pub recording: Option<Instant>,
     pub rec_audio: bool,
+    pub last_recording: Option<String>,
+    pub studio: Timeline,
+    pub studio_frame: Option<(String, Rc<Bitmap>)>,
+    pub studio_frame_req: String,
+    pub studio_px_per_sec: f32,
+    pub studio_track_ys: (f32, f32),
+    pub emoji_tab: u8,
     pub calc_expr: String,
     pub calc_result: String,
     pub look: os::util::SystemLook,
@@ -473,6 +559,13 @@ impl State {
             skin_edit: false,
             recording: None,
             rec_audio: false,
+            last_recording: None,
+            studio: Timeline::default(),
+            studio_frame: None,
+            studio_frame_req: String::new(),
+            studio_px_per_sec: 48.0,
+            studio_track_ys: (0.0, 0.0),
+            emoji_tab: 0,
             calc_expr: String::new(),
             calc_result: "0".into(),
             look,

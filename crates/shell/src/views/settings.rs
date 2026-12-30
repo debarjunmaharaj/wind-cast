@@ -192,6 +192,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Github => "GitHub",
         Island::ScreenTime => tr("Screen time"),
         Island::Wallpaper => tr("Wallpaper"),
+        Island::Sunny => "Sunny buddy",
         Island::ShowDesktop => tr("Show desktop"),
     }
 }
@@ -249,6 +250,7 @@ fn rows(l: &mut List, p: Page) {
                 .map(|p| p.to_string_lossy().into_owned())
                 .unwrap_or_else(|| tr("Not found — install via winget install Gyan.FFmpeg").into());
             l.button(tr("ffmpeg binary"), &ff_status, tr("Browse"), Act::PickFfmpeg);
+            l.button("Wind-cast Studio", "Standalone MLT 7 video editor with 60 fps preview, waveforms & Shotcut export", "Open Studio", Act::LaunchStudio);
         }
         Page::Look => {
             l.section(tr("Glass"));
@@ -270,6 +272,29 @@ fn rows(l: &mut List, p: Page) {
             }
             accent(l);
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
+            l.section("Solis themes & shapes");
+            solis_themes(l);
+            l.pick(
+                "Surface shape",
+                "Floating islands, flat strip, bare transparent, or classic border",
+                picks!(cfg.look.surface, look.surface;
+                    "Islands" => wind_cast_core::themes::SurfaceShape::Islands,
+                    "Strip" => wind_cast_core::themes::SurfaceShape::Strip,
+                    "Bare" => wind_cast_core::themes::SurfaceShape::Bare,
+                    "Classic" => wind_cast_core::themes::SurfaceShape::Classic
+                ),
+            );
+            l.pick(
+                "Corner shape",
+                "Applies across bar islands, panels, and Studio",
+                picks!(cfg.look.corner, look.corner;
+                    "Soft" => wind_cast_core::themes::CornerShape::Soft,
+                    "Round" => wind_cast_core::themes::CornerShape::Round,
+                    "Sharp" => wind_cast_core::themes::CornerShape::Sharp
+                ),
+            );
+            l.toggle("Calm mode", "Disables decorative motion and festive lights", cfg.look.calm, |c| c.look.calm ^= true);
+            l.toggle("New Year lights", "Soft pastel bulbs along the pill edge", cfg.look.festive_lights, |c| c.look.festive_lights ^= true);
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
             l.pick(tr("Speed"), "", picks!(cfg.look.speed, look.speed; tr("Relaxed") => MotionSpeed::Relaxed, tr("Normal") => MotionSpeed::Normal, tr("Snappy") => MotionSpeed::Snappy));
@@ -612,6 +637,62 @@ fn accent(l: &mut List) {
             _ => hex,
         };
         l.ui.spot(r, name, 13.0, Act::Set(Rc::new(move |c| c.look.accent = v.clone()))).role = Role::Radio(*hex == cur);
+    }
+}
+
+fn solis_themes(l: &mut List) {
+    use wind_cast_core::themes::SolisTheme;
+    const COLS: usize = 8;
+    let cur = l.ui.st.cfg.look.solis_theme;
+    let rows = SolisTheme::ALL.len().div_ceil(COLS);
+    let card_h = 16.0 + rows as f32 * 40.0;
+    let r = l.a.cut_top(card_h).inset(0.0, 3.0);
+    if l.dry {
+        return;
+    }
+    let c = l.ui.c;
+    l.ui.p.fill(r, ROW_RADIUS, c.card);
+    let mut inner = r.inset(12.0, 8.0);
+    for chunk in SolisTheme::ALL.chunks(COLS) {
+        let cells = inner.cut_top(36.0).columns(COLS, 6.0);
+        for (cell, &t) in cells.into_iter().zip(chunk) {
+            let active = cur == t;
+            match t.spec() {
+                Some(s) => {
+                    let left = s.panel;
+                    let right = s.duo.map_or(s.accent, |d| d.0);
+                    l.ui.p.fill_gradient(cell, 9.0, &[(0.0, left), (0.5, left), (0.51, right), (1.0, right)], true);
+                    l.ui.p.circle(cell.right() - 8.0, cell.cy(), 3.2, s.accent);
+                }
+                None => {
+                    let bg = if matches!(t, SolisTheme::WallpaperLight | SolisTheme::GlassLight) {
+                        wind_cast_core::color::rgb(0xe8ecf4)
+                    } else {
+                        c.track
+                    };
+                    l.ui.p.fill(cell, 9.0, bg);
+                    let lbl = match t {
+                        SolisTheme::Auto => "Auto",
+                        SolisTheme::Wallpaper => "Wall",
+                        SolisTheme::WallpaperLight => "Wall+",
+                        SolisTheme::Glass => "Glass",
+                        SolisTheme::GlassLight => "Glas+",
+                        _ => "",
+                    };
+                    let fg = if matches!(t, SolisTheme::WallpaperLight | SolisTheme::GlassLight) {
+                        wind_cast_core::color::rgb(0x1a1d26)
+                    } else {
+                        c.text
+                    };
+                    l.ui.center(lbl, cell, 10.0, 600, fg);
+                }
+            }
+            l.ui.p.stroke(cell, 9.0, if active { 2.0 } else { 1.0 }, if active { c.accent } else { c.line });
+            let sp = l.ui.spot(cell, t.label(), 9.0, Act::Set(Rc::new(move |cfg| cfg.look.solis_theme = t)));
+            sp.role = Role::Radio(active);
+            sp.tip = Some(t.label().to_string());
+        }
+        inner.cut_top(4.0);
     }
 }
 

@@ -480,9 +480,13 @@ impl App {
                     let path = rec.stop();
                     self.st.recording = None;
                     self.st.rec_audio = false;
+                    let full = path.to_string_lossy().into_owned();
+                    if !full.is_empty() {
+                        self.st.last_recording = Some(full);
+                    }
                     self.dirty |= topic::PILL | topic::VIEW;
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                    self.say(tr("Recording saved"), &name);
+                    self.say(tr("Recording saved"), &format!("{name} · ready in Studio"));
                     let folder = path.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
                     if !folder.is_empty() {
                         util::thread("open-rec", move || {
@@ -521,6 +525,367 @@ impl App {
             }
             Act::PickFfmpeg => jobs::pick_ffmpeg(&self.link),
             Act::CalcKey(ch) => self.calc_key(ch),
+            Act::LaunchStudio => {
+                let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("wind-cast-studio.exe"))).filter(|p| p.is_file());
+                if let Some(exe) = beside {
+                    self.close(false);
+                    let last = self.st.last_recording.clone();
+                    util::thread("launch-studio", move || {
+                        let mut cmd = std::process::Command::new(exe);
+                        if let Some(p) = last.filter(|s| std::path::Path::new(s).is_file()) {
+                            cmd.args(["--open", &p]);
+                        }
+                        let _ = cmd.spawn();
+                    });
+                } else {
+                    self.open(What::Studio, Some(at.monitor), None);
+                }
+            }
+            Act::StudioAddVideo => {
+                let owners = self.studio_owners(at.monitor);
+                jobs::pick_studio_video(&self.link, self.st.cfg.recording.ffmpeg_path.clone(), owners);
+            }
+            Act::StudioAddAudio => {
+                let owners = self.studio_owners(at.monitor);
+                jobs::pick_studio_audio(&self.link, owners);
+            }
+            Act::StudioAddLastRec => {
+                if let Some(p) = self.st.last_recording.clone() {
+                    jobs::load_studio_clip(&self.link, self.st.cfg.recording.ffmpeg_path.clone(), p);
+                }
+            }
+            Act::StudioImportSrt => {
+                let owners = self.studio_owners(at.monitor);
+                jobs::pick_studio_srt(&self.link, owners);
+            }
+            Act::StudioExportSrt => {
+                let srt = self.st.studio.export_srt();
+                if srt.is_empty() {
+                    self.st.studio.status = "No captions to export".into();
+                } else {
+                    let dir = wind_cast_platform::record::output_dir(&self.st.cfg.recording);
+                    let _ = std::fs::create_dir_all(&dir);
+                    let path = dir.join("wind-cast-captions.srt");
+                    match std::fs::write(&path, srt) {
+                        Ok(()) => self.st.studio.status = format!("Saved {}", path.file_name().unwrap().to_string_lossy()),
+                        Err(e) => self.st.studio.status = format!("SRT save failed: {e}"),
+                    }
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioLibraryAdd(i) => {
+                self.st.studio.add_from_library(i);
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioRemoveAudio(i) => {
+                if i < self.st.studio.audio_tracks.len() {
+                    self.st.studio.push_undo();
+                    self.st.studio.audio_tracks.remove(i);
+                    self.st.studio.selected_audio = if self.st.studio.audio_tracks.is_empty() { None } else { Some(0) };
+                    self.st.studio.status = "Audio track removed".into();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioSelectAudio(i) => {
+                if i < self.st.studio.audio_tracks.len() {
+                    self.st.studio.selected_audio = Some(i);
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioClearAudio => {
+                self.st.studio.push_undo();
+                self.st.studio.audio_tracks.clear();
+                self.st.studio.selected_audio = None;
+                self.st.studio.status = "Background audio removed".into();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioSelect(i) => {
+                if i < self.st.studio.clips.len() {
+                    self.stop_studio_play();
+                    self.st.studio.selected = Some(i);
+                    self.st.studio.playhead = self.st.studio.clips[i].timeline_pos;
+                    self.refresh_studio_frame();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioScrub(sec) => {
+                let was_playing = self.st.studio.playing;
+                self.stop_studio_play();
+                let s = self.st.studio.snap_time(sec, None);
+                self.st.studio.playhead = s;
+                self.st.studio.clamp_playhead();
+                if was_playing {
+                    self.start_studio_play();
+                } else {
+                    self.refresh_studio_frame();
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioPlayPause => {
+                if self.st.studio.playing {
+                    self.stop_studio_play();
+                } else if self.st.studio.total_duration() > 0.1 {
+                    if self.st.studio.playhead >= self.st.studio.total_duration() - 0.1 {
+                        self.st.studio.playhead = 0.0;
+                    }
+                    self.start_studio_play();
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioPlayExternal(fs) => {
+                self.stop_studio_play();
+                if let Some((idx, src_t)) = self.st.studio.clip_at(self.st.studio.playhead).or_else(|| self.st.studio.selected.map(|i| (i, self.st.studio.clips[i].start_sec))) {
+                    if let Some(c) = self.st.studio.clips.get(idx) {
+                        if let Err(e) = wind_cast_platform::editor::play_ffplay(&self.st.cfg.recording.ffmpeg_path, &c.path, src_t, fs) {
+                            self.st.studio.status = e;
+                            self.dirty |= topic::VIEW;
+                        }
+                    }
+                }
+            }
+            Act::StudioSplit => {
+                self.st.studio.split_at_playhead();
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioTrimStart(d) => {
+                if let Some(i) = self.st.studio.selected {
+                    self.st.studio.push_undo();
+                    self.st.studio.trim_start_by(i, d);
+                    self.refresh_studio_frame();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioTrimEnd(d) => {
+                if let Some(i) = self.st.studio.selected {
+                    self.st.studio.push_undo();
+                    self.st.studio.trim_end_by(i, d);
+                    self.refresh_studio_frame();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioSpeed => {
+                self.st.studio.cycle_speed();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioFreeze => {
+                self.st.studio.toggle_freeze();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioRotate => {
+                self.st.studio.rotate_selected();
+                self.sync_studio_preview();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioFlip => {
+                self.st.studio.toggle_flip();
+                self.sync_studio_preview();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioMute => {
+                self.st.studio.toggle_mute();
+                self.sync_studio_preview();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioDenoise => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.denoise ^= true;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioStabilize => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.stabilize ^= true;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioToggleLayer => {
+                self.st.studio.toggle_layer();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioTogglePip => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.pip = if c.pip.is_some() { None } else { Some((0.64, 0.06, 0.30)) };
+                    if c.pip.is_some() {
+                        c.track = 1;
+                    }
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioChromaToggle => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.chroma.enabled ^= true;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioChromaColor(hex) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.chroma.hex = hex;
+                    c.chroma.enabled = true;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioMask(m) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.mask = m;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioEffect(fx) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.effect = fx;
+                    self.sync_studio_preview();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioTransition(tr_) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.transition = tr_;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioAudioFx(fx) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.audio_fx = fx;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioColorReset => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.color = wind_cast_core::editor::ColorGrading::default();
+                    self.sync_studio_preview();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioKeyframeAdd => {
+                self.st.studio.add_keyframe_at_playhead();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioKeyframeClear => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.keyframes.clear();
+                    self.st.studio.status = "Cleared keyframes".into();
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioAddText(is_cap) => {
+                let txt = self.st.draft(Field::StudioText).to_string();
+                self.st.studio.add_text(txt, is_cap);
+                self.st.drafts.insert(Field::StudioText, TextBox::default());
+                self.dirty |= topic::VIEW | topic::EDIT;
+            }
+            Act::StudioDeleteText(i) => {
+                if i < self.st.studio.texts.len() {
+                    self.st.studio.push_undo();
+                    self.st.studio.texts.remove(i);
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioTextBoxToggle(i) => {
+                if let Some(t) = self.st.studio.texts.get_mut(i) {
+                    t.bg_box ^= true;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Act::StudioMarkerAdd => {
+                self.st.studio.add_marker(String::new());
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioMarkerJump(fwd) => {
+                self.st.studio.jump_marker(fwd);
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioEditMode(m) => {
+                self.st.studio.edit_mode = m;
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioSnapToggle => {
+                self.st.studio.snap ^= true;
+                self.st.studio.snap_guide = None;
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioZoom(factor) => {
+                self.st.studio.zoom = (self.st.studio.zoom * factor).clamp(0.5, 8.0);
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioPreset(p) => {
+                self.st.studio.preset = p;
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioTab(t) => {
+                self.st.studio.tab = t;
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioFullscreenToggle => {
+                self.st.studio.fullscreen ^= true;
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioUndo => {
+                self.st.studio.undo();
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioRedo => {
+                self.st.studio.redo();
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioCopy => {
+                self.st.studio.copy_selected();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioPaste => {
+                self.st.studio.paste_at_playhead();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioDuplicate => {
+                self.st.studio.duplicate_selected();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioMove(delta) => {
+                self.st.studio.move_selected(delta);
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioDelete(ripple) => {
+                self.st.studio.delete_selected(ripple);
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioFormat(fmt) => {
+                self.st.studio.format = fmt;
+                self.dirty |= topic::VIEW;
+            }
+            Act::StudioExport => {
+                if !self.st.studio.exporting && !self.st.studio.clips.is_empty() {
+                    let dir = wind_cast_platform::record::output_dir(&self.st.cfg.recording);
+                    let d = wind_cast_core::date::Date::of(self.st.now);
+                    let mins = wind_cast_core::date::minutes(self.st.now);
+                    let secs = self.st.now.rem_euclid(60);
+                    let ext = match self.st.studio.format {
+                        wind_cast_core::config::RecordFormat::Mp4 => "mp4",
+                        wind_cast_core::config::RecordFormat::Mkv => "mkv",
+                        wind_cast_core::config::RecordFormat::Webm => "webm",
+                    };
+                    let out = dir.join(format!("wind-cast-edit-{:04}{:02}{:02}-{:02}{:02}{:02}.{ext}", d.y, d.m, d.d, mins / 60, mins % 60, secs));
+                    self.st.studio.exporting = true;
+                    self.st.studio.status = "Exporting with ffmpeg…".into();
+                    self.dirty |= topic::VIEW;
+                    jobs::export_studio(&self.link, self.st.cfg.recording.ffmpeg_path.clone(), self.st.studio.clone(), out.to_string_lossy().into_owned());
+                }
+            }
+            Act::StudioOpenOutput => {
+                if let Some(p) = self.st.studio.last_output.clone() {
+                    util::thread("open-edit", move || {
+                        util::reveal(&p);
+                    });
+                }
+            }
+            Act::EmojiTab(t) => {
+                self.st.emoji_tab = t.min(1);
+                self.dirty |= topic::VIEW;
+            }
             Act::ResetSkins => {
                 self.st.skins = wind_cast_core::skins::SkinsConfig::default();
                 self.st.skin_edit = false;
@@ -683,7 +1048,7 @@ impl App {
             a.dirty |= topic::EDIT;
         };
         match f {
-            Field::Search | Field::Filter | Field::Clips => {}
+            Field::Search | Field::Filter | Field::Clips | Field::Emoji | Field::StudioText => {}
             Field::Todo | Field::Agenda => {
                 let today = self.st.today();
                 // On another day's page a day has to be named only to mean a different one.
@@ -790,6 +1155,88 @@ impl App {
         } else {
             self.cursor_tip(hex, x, y);
         }
+    }
+
+    pub fn studio_owners(&self, monitor: isize) -> (isize, isize) {
+        self.screens.iter().find(|s| s.m.id == monitor).or(self.screens.first()).map_or((0, 0), |s| (s.show, s.input))
+    }
+    pub fn stop_studio_play(&mut self) {
+        if let Some(mut p) = self.studio_player.take() {
+            p.stop();
+        }
+        self.st.studio.playing = false;
+        self.cancel(Tick::StudioPlay);
+    }
+    pub fn start_studio_play(&mut self) {
+        self.stop_studio_play();
+        let tl = &self.st.studio;
+        let hit = tl
+            .clip_at(tl.playhead)
+            .or_else(|| {
+                tl.clips
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, c)| c.track == 0 && c.timeline_pos >= tl.playhead - 0.05)
+                    .min_by(|a, b| a.1.timeline_pos.total_cmp(&b.1.timeline_pos))
+                    .map(|(i, c)| (i, c.start_sec))
+            })
+            .or_else(|| tl.selected.map(|i| (i, tl.clips[i].start_sec)));
+        let Some((idx, src_start)) = hit else { return };
+        let Some(c) = tl.clips.get(idx) else { return };
+        let start_tl = if tl.playhead >= c.timeline_pos && tl.playhead < c.timeline_end() { tl.playhead } else { c.timeline_pos };
+        let rem_tl = (c.timeline_end() - start_tl).max(0.1);
+        let vf = wind_cast_core::editor::preview_filter(c, wind_cast_platform::editor::PREVIEW_W, wind_cast_platform::editor::PREVIEW_H, wind_cast_platform::editor::PREVIEW_FPS);
+        let atempo = wind_cast_core::editor::atempo_chain(c.speed);
+        // Play clip audio when available & unmuted; otherwise fall back to first BGM soundtrack track.
+        let audio_owned: Option<(String, f64, f64, u32, String)> = if c.has_audio && !c.mute_audio && tl.orig_volume > 0.01 && c.volume > 0.01 {
+            let vol = (tl.orig_volume * c.volume * 100.0).round().clamp(0.0, 100.0) as u32;
+            Some((c.path.clone(), src_start, rem_tl, vol, atempo))
+        } else if let Some(bg) = tl.audio_tracks.iter().find(|a| start_tl + rem_tl > a.start_sec) {
+            let vol = (bg.volume * 100.0).round().clamp(0.0, 100.0) as u32;
+            Some((bg.path.clone(), (start_tl - bg.start_sec).max(0.0), rem_tl, vol, String::new()))
+        } else {
+            None
+        };
+        let audio_ref = audio_owned.as_ref().map(|(p, st, d, v, af)| (p.as_str(), *st, *d, *v, af.as_str()));
+        let link = self.link.clone();
+        let on_frame = std::sync::Arc::new(move || link.send(crate::jobs::Msg::StudioFrameReady));
+        match wind_cast_platform::editor::StudioPlayer::start(
+            &self.st.cfg.recording.ffmpeg_path,
+            &c.path,
+            src_start,
+            rem_tl,
+            &vf,
+            audio_ref,
+            idx,
+            start_tl,
+            c.timeline_end(),
+            on_frame,
+        ) {
+            Ok(p) => {
+                self.st.studio.playhead = start_tl;
+                self.st.studio.playing = true;
+                self.studio_player = Some(p);
+                self.after(Tick::StudioPlay, 42);
+            }
+            Err(e) => {
+                self.st.studio.status = e;
+            }
+        }
+    }
+    pub fn sync_studio_preview(&mut self) {
+        if self.st.studio.playing {
+            self.start_studio_play();
+        } else {
+            self.refresh_studio_frame();
+        }
+    }
+    pub fn refresh_studio_frame(&mut self) {
+        let Some((idx, src_t)) = self.st.studio.clip_at(self.st.studio.playhead).or_else(|| self.st.studio.selected.map(|i| (i, self.st.studio.clips[i].start_sec))) else {
+            return;
+        };
+        let Some(c) = self.st.studio.clips.get(idx) else { return };
+        let vf = wind_cast_core::editor::preview_filter(c, wind_cast_platform::editor::PREVIEW_W, wind_cast_platform::editor::PREVIEW_H, 0);
+        self.studio_scrubber.request(self.st.cfg.recording.ffmpeg_path.clone(), c.path.clone(), src_t, vf);
     }
 
     /// To-dos ticked off before today have done their duty.

@@ -140,6 +140,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Github => w("GitHub"),
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
+        Island::Sunny => Some(("Sunny buddy".into(), Act::Toggle(What::Emoji))),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
         Island::Status | Island::Apps | Island::Tray => None,
     }
@@ -268,6 +269,7 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Pill => return pill(f, st),
         Island::Apps => return apps(f, st, ctx),
         Island::Tray => return tray(f, st, ctx),
+        Island::Sunny => return sunny(f, st),
         Island::ShowDesktop => return f.add(H, |ui, r| ui.p.icon(g::SCREEN, r, 18.0, c.text)),
         Island::Status => {
             f.gap(6.0);
@@ -555,6 +557,20 @@ pub fn shot_place(st: &State) -> Option<Rect> {
 
 fn pill(f: &mut Flow, st: &State) {
     let c = f.c;
+    if st.cfg.look.festive_lights && !st.cfg.look.calm {
+        if let Some(ui) = &mut f.ui {
+            let bulbs = [0xff6b81u32, 0xffd166, 0x7fdcab, 0x7aa2f7, 0xd6a8ff];
+            let area = ui.p.area();
+            let count = ((area.w / 30.0) as usize).clamp(4, 14);
+            let step = area.w / (count + 1) as f32;
+            for i in 0..count {
+                let x = area.x + step * (i + 1) as f32;
+                let col = wind_cast_core::color::rgb(bulbs[i % bulbs.len()]);
+                ui.p.circle(x, area.y + 4.5, 5.2, col.alpha(0.22));
+                ui.p.circle(x, area.y + 4.5, 2.2, col.alpha(0.95));
+            }
+        }
+    }
     match st.pill() {
         Pill::Recording => {
             let elapsed = st.recording.map_or(0.0, |s| s.elapsed().as_secs_f64());
@@ -748,6 +764,33 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(18.0);
         }
     }
+}
+
+/// Minimal glowing sun buddy inspired by Solis. Wears shades when music plays, sleeps late at night.
+fn sunny(f: &mut Flow, st: &State) {
+    let hour = minutes(st.now) / 60;
+    let sleepy = !(6..22).contains(&hour);
+    let cool = st.track.as_ref().is_some_and(|t| t.playing);
+    f.add(H + 4.0, |ui, r| {
+        let (cx, cy) = (r.cx(), r.cy());
+        let glow = wind_cast_core::color::rgb(if sleepy { 0x9aa8ff } else { 0xffcf5a });
+        ui.p.circle(cx, cy, 13.0, glow.alpha(0.20));
+        ui.p.circle(cx, cy, 9.5, glow);
+        let ink = wind_cast_core::color::rgb(0x28210f);
+        if cool {
+            ui.p.fill(rect(cx - 6.5, cy - 3.0, 5.5, 3.6), 1.4, ink);
+            ui.p.fill(rect(cx + 1.0, cy - 3.0, 5.5, 3.6), 1.4, ink);
+            ui.p.line(cx - 1.2, cy - 1.5, cx + 1.2, cy - 1.5, 1.2, ink);
+        } else if sleepy {
+            ui.p.line(cx - 4.5, cy - 1.0, cx - 1.5, cy - 1.0, 1.3, ink);
+            ui.p.line(cx + 1.5, cy - 1.0, cx + 4.5, cy - 1.0, 1.3, ink);
+        } else {
+            ui.p.circle(cx - 3.2, cy - 1.5, 1.3, ink);
+            ui.p.circle(cx + 3.2, cy - 1.5, 1.3, ink);
+        }
+        // Subtle smile / sleeping mouth
+        ui.p.line(cx - 2.6, cy + 3.2, cx + 2.6, cy + 3.2, 1.3, ink);
+    });
 }
 
 /// `482913` → `482 913`.

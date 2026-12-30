@@ -269,6 +269,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wind-cast-studio"
+version = "0.6.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "wind-cast-core",
+ "wind-cast-platform",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
 name = "windows"
 version = "0.62.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

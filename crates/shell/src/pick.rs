@@ -64,6 +64,56 @@ pub fn exe_file() -> Option<String> {
     }
 }
 
+/// Opens a file dialog cleanly IN FRONT of Wind-cast's topmost overlay windows.
+fn open_owned(owners: (isize, isize), label: &str, spec: PCWSTR) -> Option<String> {
+    let (show, input) = owners;
+    if show != 0 {
+        crate::win::topmost(show, false);
+    }
+    if input != 0 {
+        crate::win::topmost(input, false);
+    }
+    let out = unsafe {
+        CoUninitialize();
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL).ok()?;
+        let name = HSTRING::from(label);
+        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(name.as_ptr()), pszSpec: spec }]).ok()?;
+        let owner_hwnd = if input != 0 {
+            Some(wind_cast_platform::util::hwnd(input))
+        } else {
+            None
+        };
+        if let Some(h) = owner_hwnd {
+            let _ = SetForegroundWindow(h);
+        }
+        d.Show(owner_hwnd).ok()?;
+        d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok().map(wind_cast_platform::util::take)
+    };
+    if show != 0 {
+        crate::win::topmost(show, true);
+    }
+    if input != 0 {
+        crate::win::topmost(input, true);
+    }
+    out
+}
+
+/// Blocks, so call it on its own thread. Picks a video clip for Wind-cast Studio.
+pub fn video_file(owners: (isize, isize)) -> Option<String> {
+    open_owned(owners, "Video (*.mp4;*.mkv;*.webm;*.mov;*.avi)", w!("*.mp4;*.mkv;*.webm;*.mov;*.avi"))
+}
+
+/// Blocks, so call it on its own thread. Picks an audio track for Wind-cast Studio.
+pub fn audio_file(owners: (isize, isize)) -> Option<String> {
+    open_owned(owners, "Audio (*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.flac)", w!("*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.flac"))
+}
+
+/// Blocks, so call it on its own thread. Picks an `.srt` subtitle file for Wind-cast Studio.
+pub fn srt_file(owners: (isize, isize)) -> Option<String> {
+    open_owned(owners, "Subtitles (*.srt)", w!("*.srt"))
+}
+
 /// Where the pointer is while a colour is being picked: x above, y below.
 static AT: AtomicI64 = AtomicI64::new(0);
 static STATE: AtomicU8 = AtomicU8::new(IDLE);

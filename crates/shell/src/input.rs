@@ -50,6 +50,13 @@ pub enum Grab {
         start_rx: f32,
         start_ry: f32,
     },
+    /// Dragging a clip body (`0`), left trim handle (`1`), or right trim handle (`2`) in Studio.
+    StudioClip {
+        idx: usize,
+        kind: u8,
+        last_x: f32,
+        pushed: bool,
+    },
 }
 
 /// Pointer travel that turns a click into a drag.
@@ -188,7 +195,47 @@ impl App {
                         self.shown.cargo = Some(Cargo { win, at: self.last, grip: (px - r.x, py - r.y), home, to: None });
                         self.haul();
                     }
+                    (Slot::Pop | Slot::Sheet, _) if far > 5.0 && self.panel() == Some(&What::Studio) => {
+                        let (slot, place, px) = (*slot, *place, *px);
+                        if let Some((act, _)) = self.screens[n].spot(slot, place).map(|(s, r)| (s.act.clone(), r)) {
+                            let drag_spec = match act {
+                                Act::StudioSelect(i) => Some((i, 0u8)),
+                                Act::StudioTrimStart(_) => self.st.studio.selected.map(|i| (i, 1u8)),
+                                Act::StudioTrimEnd(_) => self.st.studio.selected.map(|i| (i, 2u8)),
+                                _ => None,
+                            };
+                            if let Some((idx, kind)) = drag_spec {
+                                self.grab = Grab::StudioClip { idx, kind, last_x: px, pushed: false };
+                            }
+                        }
+                    }
                     _ => {}
+                }
+            }
+            Grab::StudioClip { idx, kind, last_x, pushed } => {
+                let (idx, kind, prev_x, already) = (*idx, *kind, *last_x, *pushed);
+                let dx_px = x - prev_x;
+                let (pps, v2_y, v1_y) = if let Some(s) = self.screens[n].surface(Slot::Sheet).or_else(|| self.screens[n].surface(Slot::Pop)) {
+                    crate::views::studio::track_geometry(&self.st, s.rect.w, s.rect.h)
+                } else {
+                    (48.0, 420.0, 480.0)
+                };
+                let dt = (dx_px / pps.max(8.0)) as f64;
+                if dt.abs() > 0.005 {
+                    if !already {
+                        self.st.studio.push_undo();
+                    }
+                    match kind {
+                        0 => {
+                            let target_track = if y < (v2_y + v1_y) * 0.5 { 1 } else { 0 };
+                            let cur = self.st.studio.clips.get(idx).map_or(0.0, |c| c.timeline_pos);
+                            self.st.studio.move_clip_to(idx, cur + dt, target_track);
+                        }
+                        1 => self.st.studio.trim_start_by(idx, dt),
+                        _ => self.st.studio.trim_end_by(idx, dt),
+                    }
+                    self.grab = Grab::StudioClip { idx, kind, last_x: x, pushed: true };
+                    self.dirty |= topic::VIEW;
                 }
             }
             Grab::Slide(s, r, thick) => {
@@ -579,6 +626,11 @@ impl App {
                 }
                 self.dirty |= topic::SKINS;
             }
+            Grab::StudioClip { .. } => {
+                self.st.studio.snap_guide = None;
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
             Grab::Text(..) => {}
         }
     }
@@ -624,6 +676,107 @@ impl App {
                 self.unsaved.skins = true;
                 self.dirty |= topic::SKINS | topic::VIEW;
                 self.after(Tick::Save, 400);
+            }
+            Slide::StudioOrigVol => {
+                self.st.studio.orig_volume = (v * 1.5).clamp(0.0, 1.5);
+                self.dirty |= topic::VIEW;
+            }
+            Slide::StudioBgVol => {
+                let idx = self.st.studio.selected_audio.unwrap_or(0);
+                if let Some(a) = self.st.studio.audio_tracks.get_mut(idx) {
+                    a.volume = (v * 1.5).clamp(0.0, 1.5);
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Slide::StudioClipVol => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.volume = (v * 1.5).clamp(0.0, 1.5);
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioFadeIn => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.fade_in = v * 3.0;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioFadeOut => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.fade_out = v * 3.0;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioBright => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.color.brightness = v - 0.5;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioContrast => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.color.contrast = 0.5 + v * 1.5;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioSat => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.color.saturation = v * 2.0;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioGamma => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.color.gamma = 0.5 + v * 1.5;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioHue => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.color.hue = (v - 0.5) * 360.0;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioCrop(side) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    let amt = v * 0.4;
+                    match side {
+                        0 => c.crop.top = amt,
+                        1 => c.crop.bottom = amt,
+                        2 => c.crop.left = amt,
+                        _ => c.crop.right = amt,
+                    }
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioPip(axis) => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    let mut p = c.pip.unwrap_or((0.64, 0.06, 0.30));
+                    match axis {
+                        0 => p.0 = v * 0.85,
+                        1 => p.1 = v * 0.85,
+                        _ => p.2 = 0.12 + v * 0.65,
+                    }
+                    c.pip = Some(p);
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioChromaSim => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.chroma.similarity = 0.05 + v * 0.55;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioChromaBlend => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.chroma.blend = v * 0.4;
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Slide::StudioTransDur => {
+                if let Some(c) = self.st.studio.selected.and_then(|i| self.st.studio.clips.get_mut(i)) {
+                    c.transition_dur = 0.15 + v * 2.35;
+                    self.dirty |= topic::VIEW;
+                }
             }
         }
     }
@@ -721,6 +874,7 @@ impl App {
         match self.panel()? {
             What::Start => Some(Field::Search),
             What::Clips => Some(Field::Clips),
+            What::Emoji => Some(Field::Emoji),
             _ => None,
         }
     }
@@ -861,6 +1015,7 @@ impl App {
             Field::Town => self.later(Tick::Towns, 350),
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
+            Field::Emoji => self.dirty |= topic::VIEW,
             _ => {}
         }
     }
@@ -879,6 +1034,32 @@ impl App {
         }
         let menu = self.shown.menu.is_some();
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
+        if matches!(self.panel(), Some(What::Studio)) && self.st.field != Some(Field::StudioText) {
+            let at = self.keyboard();
+            let step = if shift { 2.0 } else { 0.5 };
+            match k {
+                VK_SPACE => { self.key_used = true; return self.act(Act::StudioPlayPause, at); }
+                VK_Z if ctrl && shift => return self.act(Act::StudioRedo, at),
+                VK_Z if ctrl => return self.act(Act::StudioUndo, at),
+                VK_Y if ctrl => return self.act(Act::StudioRedo, at),
+                VK_C if ctrl => return self.act(Act::StudioCopy, at),
+                VK_V if ctrl => return self.act(Act::StudioPaste, at),
+                VK_D if ctrl => return self.act(Act::StudioDuplicate, at),
+                VK_B if ctrl => return self.act(Act::StudioSplit, at),
+                VK_N if ctrl => return self.act(Act::StudioSnapToggle, at),
+                VK_S if !ctrl => { self.key_used = true; return self.act(Act::StudioSplit, at); }
+                VK_M => { self.key_used = true; return self.act(Act::StudioMarkerAdd, at); }
+                VK_F => { self.key_used = true; return self.act(Act::StudioPlayExternal(true), at); }
+                VK_DELETE => return self.act(Act::StudioDelete(shift), at),
+                VK_LEFT | VK_J => { self.key_used = true; return self.act(Act::StudioScrub((self.st.studio.playhead - step).max(0.0)), at); }
+                VK_RIGHT | VK_L => { self.key_used = true; return self.act(Act::StudioScrub(self.st.studio.playhead + step), at); }
+                VK_HOME => return self.act(Act::StudioScrub(0.0), at),
+                VK_END => return self.act(Act::StudioScrub(self.st.studio.total_duration()), at),
+                VK_OEM_PLUS | VK_ADD => return self.act(Act::StudioZoom(1.25), at),
+                VK_OEM_MINUS | VK_SUBTRACT => return self.act(Act::StudioZoom(0.8), at),
+                _ => {}
+            }
+        }
         match k {
             VK_ESCAPE if menu => return self.close_menu(),
             VK_BACK if matches!(self.panel(), Some(What::Quick(Quick::Calc))) => return self.calc_key('<'),
@@ -886,7 +1067,7 @@ impl App {
             VK_DELETE if matches!(self.panel(), Some(What::Quick(Quick::Calc))) => return self.calc_key('C'),
             VK_ESCAPE => {
                 match self.st.field {
-                    Some(f) if !self.st.draft(f).is_empty() && matches!(f, Field::Search | Field::Filter | Field::Clips) => {
+                    Some(f) if !self.st.draft(f).is_empty() && matches!(f, Field::Search | Field::Filter | Field::Clips | Field::Emoji) => {
                         self.st.drafts.insert(f, TextBox::default());
                         self.dirty |= topic::EDIT;
                         self.edited(f);

@@ -1,12 +1,14 @@
 //! What each piece of glass shows. Views only read the state; clicking returns an `Act`.
 pub mod bar;
 pub mod clips;
+pub mod emoji;
 pub mod home;
 pub mod menu;
 pub mod quick;
 pub mod settings;
 pub mod skins;
 pub mod start;
+pub mod studio;
 pub mod switcher;
 pub mod update;
 pub mod welcome;
@@ -62,6 +64,8 @@ pub fn title(st: &State, w: &What) -> String {
         What::Windows(id) => st.app_name(id),
         What::Carried(w) => st.wins.iter().find(|x| x.hwnd == *w).map_or(String::new(), |x| x.title.clone()),
         What::Settings(_) => tr("Settings").into(),
+        What::Studio => "Wind-cast Studio".into(),
+        What::Emoji => "Emoji & Kaomoji".into(),
         What::Welcome(_) => wind_cast_core::APP.into(),
         What::Switcher => tr("Switch windows").into(),
         What::Menu(Menu::Uninstall(id)) => menu::question(st, id),
@@ -86,6 +90,7 @@ pub fn topics(w: &What) -> u32 {
         What::Island(I::Github) | What::Widget(I::Github) => GITHUB,
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
         What::Island(I::Wallpaper) | What::Widget(I::Wallpaper) => WALL | ICONS,
+        What::Island(I::Sunny) => CLOCK | MEDIA,
         What::Widget(_) => VIEW,
         What::Home => MEDIA | TIMER | NOTES | ICONS | AGENDA | CLOCK | LISTS | EDIT | VIEW | UPDATE,
         What::Start => SEARCH | ICONS | APPS | EDIT | VIEW,
@@ -101,6 +106,7 @@ pub fn topics(w: &What) -> u32 {
         What::Menu(_) => VIEW,
         What::Tip(_) => 0,
         What::Settings(_) | What::Welcome(_) => VIEW | EDIT | ICONS | UPDATE,
+        What::Studio | What::Emoji => VIEW | EDIT,
     }
 }
 
@@ -173,6 +179,14 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, w: &What) -> (f32, f32) {
         What::Menu(m) => menu::size(st, sh, ctx, m),
         What::Tip(t) => (sh.measure(t, 12.5, 400, None).0.min(420.0).ceil() + 22.0 + if swatch(t).is_some() { 22.0 } else { 0.0 }, 30.0),
         What::Settings(_) => (settings::W.min(ctx.w - 24.0), settings::H.min(ctx.h - 90.0)),
+        What::Studio => {
+            if st.studio.fullscreen {
+                (ctx.w, ctx.h)
+            } else {
+                (studio::W.min(ctx.w - 32.0), studio::H.min(ctx.h - 90.0))
+            }
+        }
+        What::Emoji => (emoji::W, emoji::H.min(ctx.h - 90.0)),
         What::Welcome(_) => welcome::SIZE,
     }
 }
@@ -194,8 +208,18 @@ pub fn radius(w: &What, h: f32) -> f32 {
         What::Carried(_) => 15.0,
         What::Tip(_) => 11.0,
         What::Widget(_) | What::Weather | What::Windows(_) => 24.0,
+        What::Studio => 22.0,
+        What::Emoji => 20.0,
         _ => 28.0,
     }
+}
+
+/// Corner radius adjusted for the user's Solis `CornerShape` (`Soft`, `Round`, `Sharp`).
+pub fn radius_for(st: &State, w: &What, h: f32) -> f32 {
+    if matches!(w, What::Studio) && st.studio.fullscreen {
+        return 0.0;
+    }
+    st.cfg.look.corner.apply(radius(w, h))
 }
 
 pub fn draw(ui: &mut Ui, w: &What) {
@@ -220,6 +244,8 @@ pub fn draw(ui: &mut Ui, w: &What) {
             ui.center(t, a.inset(6.0, 0.0), 12.5, 400, ui.c.text)
         }
         What::Settings(p) => settings::draw(ui, *p),
+        What::Studio => studio::draw(ui),
+        What::Emoji => emoji::draw(ui),
         What::Welcome(n) => welcome::draw(ui, *n),
     }
 }

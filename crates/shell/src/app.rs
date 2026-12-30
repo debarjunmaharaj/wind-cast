@@ -76,6 +76,7 @@ pub enum Tick {
     /// What an update has left behind can go.
     Clean,
     Splash,
+    StudioPlay,
     Save,
     Restyle,
     Display,
@@ -238,6 +239,8 @@ pub struct App {
     pins_were: Vec<String>,
     splash: Option<crate::splash::Splash>,
     pub recorder: Option<os::record::Recorder>,
+    pub studio_player: Option<os::editor::StudioPlayer>,
+    pub studio_scrubber: os::editor::Scrubber,
     quit: bool,
 }
 
@@ -286,7 +289,7 @@ impl App {
             st,
             motion: Motion::default(),
             run,
-            link,
+            link: link.clone(),
             rx,
             host,
             to,
@@ -340,6 +343,11 @@ impl App {
             pins_were: vec![],
             splash,
             recorder: None,
+            studio_player: None,
+            studio_scrubber: os::editor::Scrubber::new({
+                let l = link.clone();
+                std::sync::Arc::new(move |px| l.send(Msg::StudioScrubFrame(px)))
+            }),
             quit: false,
         };
         a.tidy();
@@ -736,6 +744,47 @@ impl App {
                     self.after(Tick::Splash, 150);
                 } else {
                     self.splash = None;
+                }
+            }
+            Tick::StudioPlay => {
+                if self.panel() != Some(&What::Studio) || !self.st.studio.playing {
+                    self.stop_studio_play();
+                    return;
+                }
+                let (now_t, clip_end, done) = match &self.studio_player {
+                    Some(p) => {
+                        if let Some(px) = p.take_frame() {
+                            self.st.studio_frame = Some(("live".into(), Bitmap::new(px.w, px.h, px.bgra)));
+                        }
+                        let pos = p.position();
+                        (pos, p.clip_end_timeline_sec, pos >= p.clip_end_timeline_sec - 0.04)
+                    }
+                    None => {
+                        self.stop_studio_play();
+                        return;
+                    }
+                };
+                self.st.studio.playhead = now_t;
+                self.dirty |= topic::VIEW;
+                if done {
+                    // Seamless multi-clip auto-advance across V1.
+                    let next = self
+                        .st
+                        .studio
+                        .clips
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, c)| c.track == 0 && c.timeline_pos >= clip_end - 0.08)
+                        .min_by(|a, b| a.1.timeline_pos.total_cmp(&b.1.timeline_pos))
+                        .map(|(_, c)| c.timeline_pos);
+                    if let Some(nt) = next {
+                        self.st.studio.playhead = nt;
+                        self.start_studio_play();
+                    } else {
+                        self.stop_studio_play();
+                    }
+                } else {
+                    self.after(Tick::StudioPlay, 42);
                 }
             }
             Tick::Save => self.save(),
@@ -1228,6 +1277,49 @@ impl App {
             },
             Msg::RecordDir(p) => self.set(|c| c.recording.dir = p),
             Msg::FfmpegPath(p) => self.set(|c| c.recording.ffmpeg_path = p),
+            Msg::StudioClipLoaded(path, name, dur, has_audio, w, h) => {
+                st.studio.add_clip(path, name, dur, has_audio, w, h);
+                self.refresh_studio_frame();
+                self.dirty |= topic::VIEW;
+            }
+            Msg::StudioAudioLoaded(path, name) => {
+                st.studio.set_audio(path, name);
+                self.dirty |= topic::VIEW;
+            }
+            Msg::StudioSrtLoaded(raw) => {
+                st.studio.import_srt(&raw);
+                self.dirty |= topic::VIEW;
+            }
+            Msg::StudioFrameReady => {
+                if let Some(p) = &self.studio_player {
+                    if let Some(px) = p.take_frame() {
+                        st.studio_frame = Some(("live".into(), Bitmap::new(px.w, px.h, px.bgra)));
+                        self.dirty |= topic::VIEW;
+                    }
+                }
+            }
+            Msg::StudioScrubFrame(px) => {
+                if !st.studio.playing {
+                    st.studio_frame = Some(("scrub".into(), Bitmap::new(px.w, px.h, px.bgra)));
+                    self.dirty |= topic::VIEW;
+                }
+            }
+            Msg::StudioExported(res) => {
+                st.studio.exporting = false;
+                match res {
+                    Ok(out) => {
+                        let name = std::path::Path::new(&out).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                        st.studio.status = format!("Saved {name}");
+                        st.studio.last_output = Some(out);
+                        self.say("Export complete", &name);
+                    }
+                    Err(e) => {
+                        st.studio.status = format!("Export failed: {e}");
+                        self.say("Export failed", &e);
+                    }
+                }
+                self.dirty |= topic::VIEW;
+            }
         }
     }
 
@@ -1239,10 +1331,14 @@ impl App {
         wind_cast_core::i18n::set_language(wind_cast_core::i18n::resolve(&cfg.general.language, sys.language));
         wind_cast_core::i18n::set_typed(&util::typed_languages());
         self.gfx.shared.set_locale(wind_cast_core::i18n::tag());
-        let dark = match cfg.look.theme {
-            Theme::Dark => true,
-            Theme::Light => false,
-            Theme::Auto => sys.dark,
+        let dark = match cfg.look.solis_theme {
+            wind_cast_core::themes::SolisTheme::WallpaperLight | wind_cast_core::themes::SolisTheme::GlassLight => false,
+            wind_cast_core::themes::SolisTheme::Wallpaper | wind_cast_core::themes::SolisTheme::Glass => true,
+            _ => match cfg.look.theme {
+                Theme::Dark => true,
+                Theme::Light => false,
+                Theme::Auto => sys.dark,
+            },
         };
         let accent = match cfg.look.accent.as_str() {
             "windows" => sys.accent.map(|c| wind_cast_core::color::readable(wind_cast_core::color::rgb(c))),
@@ -1250,15 +1346,16 @@ impl App {
         };
         let accent = accent.unwrap_or(self.st.accent);
         self.motion = Motion {
-            style: if cfg.look.style == MotionStyle::Calm { Style::Calm } else { Style::Springy },
+            style: if cfg.look.calm || cfg.look.style == MotionStyle::Calm { Style::Calm } else { Style::Springy },
             speed: match cfg.look.speed {
                 MotionSpeed::Relaxed => Speed::Relaxed,
                 MotionSpeed::Normal => Speed::Normal,
                 MotionSpeed::Snappy => Speed::Snappy,
             },
-            reduced: !sys.animations,
+            reduced: !sys.animations || cfg.look.calm,
         };
-        self.st.pal = Palette::new(dark, accent, cfg.look.tint);
+        let base = Palette::new(dark, accent, cfg.look.tint);
+        self.st.pal = cfg.look.solis_theme.apply(base, cfg.look.tint);
     }
     /// Without transparency in Windows there is nothing to blur.
     fn solid(&self) -> bool {
@@ -1773,6 +1870,10 @@ impl App {
                 }
             }
             What::Clips => self.open_clips(),
+            What::Emoji => {
+                self.st.drafts.insert(Field::Emoji, TextBox::default());
+                self.set_field(Some(Field::Emoji));
+            }
             What::Home => {
                 self.st.day = self.st.today();
                 self.st.now = util::local_now();
@@ -1821,6 +1922,9 @@ impl App {
         let Some(p) = self.shown.panel.take() else { return };
         if p.what == What::Switcher {
             self.clear_switch();
+        }
+        if p.what == What::Studio {
+            self.stop_studio_play();
         }
         self.commit_field();
         self.set_field(None);
@@ -2286,6 +2390,7 @@ impl App {
         self.quit = true;
     }
     fn leave(&mut self) {
+        self.stop_studio_play();
         if let Some(rec) = self.recorder.take() {
             let _ = rec.stop();
             self.st.recording = None;
