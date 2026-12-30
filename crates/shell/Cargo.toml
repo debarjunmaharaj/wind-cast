@@ -1,0 +1,25 @@
+[package]
+name = "wind-cast-shell"
+description = "wind-cast (www.netfie.com): a modern Windows 11 glass shell with Rainmeter-style desktop widget skins"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "wind-cast"
+path = "src/main.rs"
+
+[dependencies]
+wind-cast-core.workspace = true
+wind-cast-motion.workspace = true
+wind-cast-compose.workspace = true
+wind-cast-platform.workspace = true
+serde_json.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+windows-numerics.workspace = true
+
+[build-dependencies]
+winresource = "0.1"
