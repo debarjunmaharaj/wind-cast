@@ -56,6 +56,7 @@ pub enum Quick {
     Bluetooth,
     Sound,
     Power,
+    Calc,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -237,6 +238,10 @@ pub enum Act {
     ToggleImportedSkin(usize),
     RemoveImportedSkin(usize),
     ToggleRecord,
+    PickRecordDir,
+    OpenRecordDir,
+    PickFfmpeg,
+    CalcKey(char),
     ResetSkins,
     Autostart(bool),
     Claude(Claude),
@@ -365,6 +370,9 @@ pub struct State {
     pub skins: SkinsConfig,
     pub skin_edit: bool,
     pub recording: Option<Instant>,
+    pub rec_audio: bool,
+    pub calc_expr: String,
+    pub calc_result: String,
     pub look: os::util::SystemLook,
     pub pal: Palette,
     /// Taken from the wallpaper.
@@ -464,6 +472,9 @@ impl State {
             skins: SkinsConfig::default(),
             skin_edit: false,
             recording: None,
+            rec_audio: false,
+            calc_expr: String::new(),
+            calc_result: "0".into(),
             look,
             accent,
             now,

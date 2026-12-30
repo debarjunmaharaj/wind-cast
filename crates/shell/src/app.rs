@@ -551,11 +551,20 @@ impl App {
             self.at(Tick::Pill, t);
         }
         let dance = self.visible && !self.game && playing && !self.motion.reduced && self.screens.iter().any(|s| s.has_wave());
-        let player = self.st.track.as_ref().filter(|_| dance).map(|t| t.app.clone());
+        let rec_mic = self.st.recording.is_some() && self.st.rec_audio;
+        let player = if rec_mic {
+            Some("__mic__".to_string())
+        } else {
+            self.st.track.as_ref().filter(|_| dance).map(|t| t.app.clone())
+        };
         if player != self.listening {
             self.listening = player.clone();
             if let Some(app) = player {
-                audio::listen(app, self.link.post(Msg::Levels));
+                if app == "__mic__" {
+                    audio::listen_mic(self.link.post(Msg::Levels));
+                } else {
+                    audio::listen(app, self.link.post(Msg::Levels));
+                }
             } else {
                 audio::stop_listening();
                 self.st.levels = [0.0; os::audio::BANDS];
@@ -971,9 +980,13 @@ impl App {
                 self.dirty |= topic::MEDIA;
             }
             Msg::Levels(v) => {
-                let playing = st.track.as_ref().is_some_and(|t| t.playing);
+                let rec_mic = st.recording.is_some() && st.rec_audio;
+                let playing = rec_mic || st.track.as_ref().is_some_and(|t| t.playing);
                 let Some(v) = active_levels(self.listening.is_some(), playing, v) else { return };
                 st.levels = v;
+                if rec_mic && matches!(self.panel(), Some(What::Quick(Quick::Main))) {
+                    self.dirty |= topic::SOUND;
+                }
                 let flat = v == [0.0; os::audio::BANDS];
                 for s in self.screens.iter().filter(|s| flat || s.has_wave()) {
                     s.levels(&v, Duration::from_millis(60));
@@ -1213,6 +1226,8 @@ impl App {
                 }
                 Err(e) => self.say(tr("Import failed"), &e),
             },
+            Msg::RecordDir(p) => self.set(|c| c.recording.dir = p),
+            Msg::FfmpegPath(p) => self.set(|c| c.recording.ffmpeg_path = p),
         }
     }
 

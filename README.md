@@ -16,6 +16,12 @@
   <img alt="No Telemetry" src="https://img.shields.io/badge/telemetry-none-6366f1?style=flat-square" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/debarjunmaharaj/wind-cast/releases"><strong>Latest Releases</strong></a> ·
+  <a href="https://github.com/debarjunmaharaj/wind-cast"><strong>GitHub</strong></a> ·
+  <a href="RELEASE.md"><strong>Release Notes</strong></a>
+</p>
+
 ---
 
 ## Features
@@ -32,7 +38,9 @@
   - Bottom-right quick folder dock (`Documents`, `Videos`, `Pictures`, `Music`, `Computer`)
   - **Drag-to-reposition edit mode** with magnetic edge & centerline snap guides
 - **Direct Rainmeter widget importer** — load `.ini` skins or `.rmskin` packages directly into Wind-cast (no separate Rainmeter process required).
-- **Built-in screen recording** — one-click `Record` tile in Quick Settings + live red `REC MM:SS` indicator in the Pill, saving H.264 MP4s to `%USERPROFILE%\Videos\wind-cast` via `ffmpeg`.
+- **Built-in screen recording & live audio wave** — one-click `Record` tile in Quick Settings + live red `REC MM:SS` indicator and real-time 5-bar WASAPI mic wave in both the Pill and Quick Settings banner. Captures crisp H.264 MP4/MKV/WebM (`Balanced` CRF 18 default, `High` CRF 15, `Fast` CRF 21) + optional 192 kbps AAC microphone audio via auto-discovered `ffmpeg` (PATH, WinGet, Scoop, Chocolatey, or custom path).
+- **Upgraded Quick Settings & built-in Calculator** — macOS Control Center-style rim-bordered cards, unified sliders card, and a built-in Calculator (`÷ × − + =`, keyboard input, click-to-copy result).
+- **GitHub auto-updates** — checks [debarjunmaharaj/wind-cast/releases](https://github.com/debarjunmaharaj/wind-cast/releases) with SHA-256 verification and automatic 20s rollback handover. See [RELEASE.md](RELEASE.md) for the latest notes.
 - **Zero-risk taskbar guard** — saves Explorer's taskbar state before hiding it; a detached guard process automatically restores the taskbar if Wind-cast quits, crashes, or is force-killed.
 - **Low RAM & CPU footprint** — compact per-widget desktop layers (only ~0.78 MB total on 1080p vs ~8.3 MB full-screen), dirty-hash repaint skipping, 20s cached Recycle Bin queries, 3s idle stats cadence, and automatic working-set trimming.
 
@@ -154,14 +162,14 @@ To install permanently into `%LOCALAPPDATA%\Programs\wind-cast` with a Start Men
    - `[MeterString]` text, position (`X`, `Y`), `FontSize`, `FontColor` (`R,G,B[,A]` or `#RRGGBB`), and clickable `LeftMouseUpAction` URLs/paths.
 5. Toggle or remove imported skins directly under **Settings → Skins → Rainmeter import**.
 
-### Step 8 — Record Your Screen
+### Step 8 — Record Your Screen (with Live Audio Wave)
 
-1. Open **Quick Settings** (`Win+A` or click the status island).
-2. Click **Record** — recording begins immediately at 30 fps H.264 MP4.
-3. The center **Pill** displays a live red **`REC MM:SS`** indicator.
-4. Click the **Pill** (or **Stop rec** in Quick Settings) to stop cleanly — the MP4 finalizes automatically and opens `%USERPROFILE%\Videos\wind-cast`.
+1. Configure recording defaults in **Settings → General → Recording** (save folder, `15 / 30 / 60 fps`, `MP4 / MKV / WebM`, quality `Fast` CRF 21 / `Balanced` CRF 18 / `High` CRF 15, `Audio: Mic / Off`, mouse cursor, custom `ffmpeg` path).
+2. Open **Quick Settings** (`Win+A` or click the status island) and click **Record**.
+3. Both the center **Pill** (`REC MM:SS`) and the **Quick Settings** recording banner show a live **5-bar microphone wave** when audio is enabled — bouncing green bars confirm your mic is working.
+4. Click the **Pill** (or **Stop** in Quick Settings) to finalize cleanly — the file opens automatically in `%USERPROFILE%\Videos\wind-cast`.
 
-> If `ffmpeg` is not installed yet, Wind-cast shows a toast reminder to run `winget install Gyan.FFmpeg`.
+> `ffmpeg` is auto-detected from `PATH`, WinGet, Scoop, Chocolatey, or your custom path. If missing, run `winget install Gyan.FFmpeg`.
 
 ---
 

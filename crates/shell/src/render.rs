@@ -186,6 +186,12 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
         }
         "carried" => What::Carried(61),
         "quick" => What::Quick(Quick::Main),
+        "quick-rec" => {
+            st.recording = Some(Instant::now() - Duration::from_secs(74));
+            st.rec_audio = true;
+            st.levels = [0.35, 0.72, 0.95, 0.58, 0.28];
+            What::Quick(Quick::Main)
+        }
         "tray-quick" | "tray-pins" | "tray-bar" => {
             for (id, label) in [
                 ("Microsoft.Windows.Explorer", "Explorer"),
@@ -223,6 +229,11 @@ fn pick(st: &mut State, name: &str) -> Option<Vec<What>> {
             What::Quick(Quick::Wifi)
         }
         "bluetooth" => What::Quick(Quick::Bluetooth),
+        "calc" => {
+            st.calc_expr = "128 * (4 + 2)".into();
+            st.calc_result = "768".into();
+            What::Quick(Quick::Calc)
+        }
         "mixer" | "mixer-empty" => {
             st.mixer = true;
             if name == "mixer-empty" {

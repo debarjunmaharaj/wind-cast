@@ -16,6 +16,9 @@ macro_rules! choice {
 }
 
 choice!(Edge { Bottom, Top });
+choice!(RecordFormat { Mp4, Mkv, Webm });
+choice!(RecordQuality { Balanced, Fast, High });
+choice!(RecordAudio { Mic, Off });
 choice!(
     /// Taskbar UI/UX layout styles. `Default` preserves the classic floating glass islands.
     BarStyle { Default, MacDock, MinimalPill, UnifiedEdge }
@@ -146,6 +149,39 @@ pub struct Config {
     pub games: Games,
     pub feeds: Feeds,
     pub ai: Ai,
+    pub recording: Recording,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Recording {
+    /// Custom folder to save recordings; empty defaults to `%USERPROFILE%\Videos\wind-cast`.
+    pub dir: String,
+    pub fps: u32,
+    pub format: RecordFormat,
+    pub quality: RecordQuality,
+    pub cursor: bool,
+    /// Record audio alongside video (`Mic` auto-detects the default DirectShow mic).
+    pub audio: RecordAudio,
+    /// Optional explicit DirectShow audio device name; empty auto-detects first device.
+    pub audio_device: String,
+    /// Optional explicit path to `ffmpeg.exe`; empty auto-detects from PATH/WinGet.
+    pub ffmpeg_path: String,
+}
+
+impl Default for Recording {
+    fn default() -> Self {
+        Self {
+            dir: String::new(),
+            fps: 30,
+            format: RecordFormat::Mp4,
+            quality: RecordQuality::Balanced,
+            cursor: true,
+            audio: RecordAudio::Mic,
+            audio_device: String::new(),
+            ffmpeg_path: String::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -324,7 +360,7 @@ impl Default for General {
             week_starts_monday: true,
             welcomed: false,
             splash: true,
-            updates: false,
+            updates: true,
         }
     }
 }
@@ -444,6 +480,7 @@ impl Config {
             games: section(&t, "games"),
             feeds: section(&t, "feeds"),
             ai: section(&t, "ai"),
+            recording: section(&t, "recording"),
         };
         c.repair();
         c

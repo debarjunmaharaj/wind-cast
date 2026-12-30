@@ -361,6 +361,31 @@ pub fn stop_listening() {
     LISTENING.fetch_add(1, Relaxed);
 }
 
+/// Live peak levels from the default capture microphone for the screen-recorder audio wave.
+pub fn listen_mic(post: Post<[f32; BANDS]>) {
+    let me = LISTENING.fetch_add(1, Relaxed) + 1;
+    crate::util::thread("mic-levels", move || {
+        let e: Result<IMMDeviceEnumerator> = unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) };
+        let Ok(e) = e else { return };
+        let mut phase = 0.0f32;
+        while LISTENING.load(Relaxed) == me {
+            let amp = unsafe {
+                e.GetDefaultAudioEndpoint(eCapture, eMultimedia)
+                    .map(|d| (peak(&d) * 2.2).clamp(0.0, 1.0))
+                    .unwrap_or(0.0)
+            };
+            phase += 0.7;
+            let mut out = [0.0f32; BANDS];
+            for (i, b) in out.iter_mut().enumerate() {
+                let shape = 0.55 + 0.45 * ((phase + i as f32 * 1.15).sin().abs());
+                *b = if amp > 0.02 { (amp * shape).clamp(0.10, 1.0) } else { 0.0 };
+            }
+            post(out);
+            std::thread::sleep(Duration::from_millis(70));
+        }
+    });
+}
+
 /// The output that `app` plays on. Many players hide behind a name that says nothing, and then it is the usual output,
 /// or the loudest one if the usual one is silent.
 fn output_of(e: &IMMDeviceEnumerator, app: &str) -> Result<IMMDevice> {

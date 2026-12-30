@@ -32,6 +32,50 @@ impl App {
             self.say(tr("Show desktop"), tr("That did not work"));
         }
     }
+    /// Handle keypad/keyboard input for the built-in Quick Settings calculator.
+    pub fn calc_key(&mut self, ch: char) {
+        match ch {
+            'C' => {
+                self.st.calc_expr.clear();
+                self.st.calc_result = "0".into();
+            }
+            '<' => {
+                self.st.calc_expr.pop();
+                self.calc_eval_live();
+            }
+            '=' => {
+                if let Some(v) = wind_cast_core::calc::eval(&self.st.calc_expr, false) {
+                    let out = wind_cast_core::calc::show(v);
+                    self.st.calc_result = out.clone();
+                    self.st.calc_expr = out;
+                }
+            }
+            'c' => {
+                let res = self.st.calc_result.clone();
+                if self.copy(&res) {
+                    self.say(tr("Copied"), &res);
+                }
+            }
+            d if d.is_ascii_digit() || matches!(d, '.' | '+' | '-' | '*' | '/' | '(' | ')' | '%') => {
+                if self.st.calc_expr.len() < 64 {
+                    self.st.calc_expr.push(d);
+                    self.calc_eval_live();
+                }
+            }
+            _ => {}
+        }
+        self.dirty |= topic::VIEW;
+    }
+    fn calc_eval_live(&mut self) {
+        let e = self.st.calc_expr.trim();
+        if e.is_empty() {
+            self.st.calc_result = "0".into();
+        } else if let Some(v) = wind_cast_core::calc::eval(e, false) {
+            self.st.calc_result = wind_cast_core::calc::show(v);
+        } else if e.parse::<f64>().is_ok() {
+            self.st.calc_result = e.to_string();
+        }
+    }
     pub fn act(&mut self, a: Act, at: At) {
         // A menu is gone once something was chosen from it.
         if at.slot == Slot::Menu {
@@ -435,6 +479,7 @@ impl App {
                 if let Some(rec) = self.recorder.take() {
                     let path = rec.stop();
                     self.st.recording = None;
+                    self.st.rec_audio = false;
                     self.dirty |= topic::PILL | topic::VIEW;
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                     self.say(tr("Recording saved"), &name);
@@ -452,9 +497,10 @@ impl App {
                         let secs = self.st.now.rem_euclid(60);
                         let stamp = format!("{:04}{:02}{:02}-{:02}{:02}{:02}", d.y, d.m, d.d, mins / 60, mins % 60, secs);
                         self.close(false);
-                        match wind_cast_platform::record::Recorder::start(m.x, m.y, m.w, m.h, &stamp) {
+                        match wind_cast_platform::record::Recorder::start(&self.st.cfg.recording, m.x, m.y, m.w, m.h, &stamp) {
                             Ok(rec) => {
                                 self.st.recording = Some(rec.started);
+                                self.st.rec_audio = rec.has_audio;
                                 self.recorder = Some(rec);
                                 self.dirty |= topic::PILL | topic::VIEW;
                                 self.after(Tick::Second, 1000);
@@ -464,6 +510,17 @@ impl App {
                     }
                 }
             }
+            Act::PickRecordDir => jobs::pick_record_dir(&self.link),
+            Act::OpenRecordDir => {
+                let dir = wind_cast_platform::record::output_dir(&self.st.cfg.recording);
+                let _ = std::fs::create_dir_all(&dir);
+                let path = dir.to_string_lossy().into_owned();
+                util::thread("open-rec", move || {
+                    let _ = util::open(&path);
+                });
+            }
+            Act::PickFfmpeg => jobs::pick_ffmpeg(&self.link),
+            Act::CalcKey(ch) => self.calc_key(ch),
             Act::ResetSkins => {
                 self.st.skins = wind_cast_core::skins::SkinsConfig::default();
                 self.st.skin_edit = false;

@@ -833,6 +833,14 @@ impl App {
         if self.shown.menu.is_some() {
             return;
         }
+        if matches!(self.panel(), Some(What::Quick(Quick::Calc))) {
+            if c.is_ascii_digit() || matches!(c, '.' | '+' | '-' | '*' | '/' | '(' | ')' | '%' | '=') {
+                self.calc_key(c);
+            } else if c == 'c' || c == 'C' {
+                self.calc_key('C');
+            }
+            return;
+        }
         if self.st.field.is_none() {
             self.set_field(self.home_field());
         }
@@ -873,6 +881,9 @@ impl App {
         let searching = self.panel() == Some(&What::Start) && !self.st.draft(Field::Search).trim().is_empty();
         match k {
             VK_ESCAPE if menu => return self.close_menu(),
+            VK_BACK if matches!(self.panel(), Some(What::Quick(Quick::Calc))) => return self.calc_key('<'),
+            VK_RETURN if matches!(self.panel(), Some(What::Quick(Quick::Calc))) => return self.calc_key('='),
+            VK_DELETE if matches!(self.panel(), Some(What::Quick(Quick::Calc))) => return self.calc_key('C'),
             VK_ESCAPE => {
                 match self.st.field {
                     Some(f) if !self.st.draft(f).is_empty() && matches!(f, Field::Search | Field::Filter | Field::Clips) => {

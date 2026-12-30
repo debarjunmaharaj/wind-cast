@@ -565,6 +565,12 @@ fn pill(f: &mut Flow, st: &State) {
             f.text("REC", 12.5, 700, c.bad);
             f.gap(8.0);
             f.sized(&stamp, "88:88", 13.0, 600, c.text);
+            if st.rec_audio {
+                f.gap(10.0);
+                f.add(24.0, |ui, r| {
+                    ui.out.wave = Some((r.center(24.0, 16.0), c.good));
+                });
+            }
             f.gap(16.0);
         }
         Pill::Idle => {

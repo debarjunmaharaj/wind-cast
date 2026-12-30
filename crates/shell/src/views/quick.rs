@@ -55,9 +55,11 @@ pub fn size(st: &State, ctx: Ctx, q: Quick) -> (f32, f32) {
         Quick::Main => {
             let sliders = 1.0 + brightness(st, ctx).is_some() as u8 as f32;
             let n = tray(st).len().div_ceil(TRAY_COLS) as f32;
-            PAD * 2.0 + 2.0 * 62.0 + 8.0 + 12.0 + sliders * 48.0 + 2.0 * 66.0 + 8.0 + 12.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 36.0
+            let rec_banner = if st.recording.is_some() { 54.0 } else { 0.0 };
+            PAD * 2.0 + rec_banner + 2.0 * 64.0 + 10.0 + 14.0 + (sliders * 46.0 + 12.0) + 12.0 + 2.0 * 68.0 + 10.0 + 12.0 + if n > 0.0 { 28.0 + n * 42.0 + 8.0 } else { 0.0 } + 40.0
         }
         Quick::Wifi | Quick::Bluetooth => 440.0,
+        Quick::Calc => 458.0,
         Quick::Tray => (PAD * 2.0 + 48.0 + tray(st).len().max(1) as f32 * 46.0).min(500.0),
         Quick::Sound => (PAD * 2.0 + 48.0 + 28.0 + st.sound.devices.len() as f32 * 44.0 + 44.0 + session_height(st)).min(620.0),
         Quick::Power => PAD * 2.0 + 48.0 + if st.battery.is_some() { 76.0 } else { 0.0 } + if st.mode.is_some() { 28.0 + 40.0 + 12.0 } else { 0.0 } + 28.0 + st.plans.len() as f32 * 42.0 + 44.0,
@@ -88,6 +90,7 @@ pub fn draw(ui: &mut Ui, q: Quick) {
             ui.out.body = Some((a, 28.0 + st.sound.devices.len() as f32 * 44.0 + 44.0 + session_height(st)));
         }
         Quick::Power => power(ui, a),
+        Quick::Calc => calc(ui, a),
     }
 }
 
@@ -106,18 +109,19 @@ fn head(ui: &mut Ui, a: &mut Rect, title: &str, switch: Option<(bool, Act)>) {
 #[allow(clippy::too_many_arguments)]
 fn wide(ui: &mut Ui, r: Rect, glyph: char, title: &str, sub: &str, on: bool, act: Act, more: Option<Act>) {
     let c = ui.c;
-    ui.p.fill(r, 17.0, if on { c.accent.alpha(0.24) } else { c.card });
-    let s = ui.spot(r, &format!("{title}: {sub}"), 17.0, act);
+    ui.p.fill(r, 18.0, if on { c.accent.alpha(0.22) } else { c.card });
+    ui.p.stroke(r, 18.0, 1.0, if on { c.accent.alpha(0.45) } else { c.line });
+    let s = ui.spot(r, &format!("{title}: {sub}"), 18.0, act);
     s.role = Role::Toggle(on);
-    let mut a = r.inset(11.0, 0.0);
-    let i = a.cut_left(36.0).center(36.0, 36.0);
-    ui.p.circle(i.cx(), i.cy(), 18.0, if on { c.accent } else { c.track });
-    ui.p.icon(glyph, i, 16.0, if on { c.on_accent } else { c.text });
+    let mut a = r.inset(12.0, 0.0);
+    let i = a.cut_left(38.0).center(38.0, 38.0);
+    ui.p.circle(i.cx(), i.cy(), 19.0, if on { c.accent } else { c.track });
+    ui.p.icon(glyph, i, 16.5, if on { c.on_accent } else { c.text });
     a.cut_left(10.0);
     if let Some(m) = more {
         let b = a.cut_right(22.0);
         ui.p.icon(g::RIGHT, b, 11.0, c.dim);
-        ui.spot(rect(b.x - 6.0, r.y, r.right() - b.x + 6.0, r.h), &format!("{title}: {}", tr("more")), 17.0, m);
+        ui.spot(rect(b.x - 6.0, r.y, r.right() - b.x + 6.0, r.h), &format!("{title}: {}", tr("more")), 18.0, m);
     }
     ui.text(title, rect(a.x, a.cy() - 18.0, a.w, 18.0), 13.0, 600, c.text);
     ui.text(sub, rect(a.x, a.cy() + 1.0, a.w, 16.0), 11.5, 400, c.dim);
@@ -126,8 +130,9 @@ fn wide(ui: &mut Ui, r: Rect, glyph: char, title: &str, sub: &str, on: bool, act
 fn small(ui: &mut Ui, r: Rect, glyph: char, label: &str, on: Option<bool>, act: Act) {
     let c = ui.c;
     let lit = on == Some(true);
-    ui.p.fill(r, 15.0, if lit { c.accent } else { c.card });
-    ui.p.icon(glyph, rect(r.x, r.y + 9.0, r.w, 24.0), 17.0, if lit { c.on_accent } else { c.text });
+    ui.p.fill(r, 16.0, if lit { c.accent } else { c.card });
+    ui.p.stroke(r, 16.0, 1.0, if lit { c.accent.alpha(0.6) } else { c.line });
+    ui.p.icon(glyph, rect(r.x, r.y + 10.0, r.w, 24.0), 17.5, if lit { c.on_accent } else { c.text });
     ui.center(label, rect(r.x + 3.0, r.bottom() - 25.0, r.w - 6.0, 16.0), 10.8, 400, if lit { c.on_accent } else { c.dim });
     let s = ui.spot(r, label, 15.0, act);
     if let Some(v) = on {
@@ -145,8 +150,31 @@ pub fn mode_name(m: Mode) -> &'static str {
 
 fn main(ui: &mut Ui, mut a: Rect) {
     let (st, c) = (ui.st, ui.c);
+    // Live recording banner when capturing screen.
+    if let Some(started) = st.recording {
+        let b = a.cut_top(44.0);
+        a.cut_top(10.0);
+        ui.p.fill(b, 14.0, c.bad.alpha(0.20));
+        ui.p.stroke(b, 14.0, 1.0, c.bad.alpha(0.55));
+        let mut inner = b.inset(12.0, 0.0);
+        ui.p.circle(inner.x + 5.0, inner.cy(), 4.5, c.bad);
+        inner.cut_left(16.0);
+        let stamp = wind_cast_core::skins::fmt_time(started.elapsed().as_secs_f64());
+        ui.button(inner.cut_right(62.0).center(60.0, 28.0), None, tr("Stop"), Kind::Normal, Act::ToggleRecord);
+        ui.icon_button(inner.cut_right(32.0).center(28.0, 28.0), g::FOLDER, tr("Open folder"), Act::OpenRecordDir);
+        if st.rec_audio {
+            let wbox = inner.cut_right(32.0).center(24.0, 18.0);
+            for i in 0..5 {
+                let lv = st.levels.get(i).copied().unwrap_or(0.0).max(0.18);
+                let bh = (wbox.h * lv).max(3.0);
+                ui.p.fill(rect(wbox.x + i as f32 * 5.0, wbox.cy() - bh * 0.5, 3.0, bh), 1.5, c.good);
+            }
+            inner.cut_right(8.0);
+        }
+        ui.text(&format!("{} · {stamp}", tr("Recording")), inner, 12.5, 600, c.text);
+    }
     let n = &st.net;
-    let row = a.cut_top(62.0).columns(2, 8.0);
+    let row = a.cut_top(64.0).columns(2, 10.0);
     let name = if n.name.is_empty() { tr("Not connected") } else { &n.name };
     match n.wifi {
         Some(on) if n.wireless || n.name.is_empty() => {
@@ -171,8 +199,8 @@ fn main(ui: &mut Ui, mut a: Rect) {
         None => tr("On"),
     };
     wide(ui, row[1], g::BLUETOOTH, "Bluetooth", sub, bt, Act::Bluetooth(!bt), n.bluetooth.map(|_| Act::Open(What::Quick(Quick::Bluetooth))));
-    a.cut_top(8.0);
-    let row = a.cut_top(62.0).columns(2, 8.0);
+    a.cut_top(10.0);
+    let row = a.cut_top(64.0).columns(2, 10.0);
     let out = st.sound.devices.iter().find(|d| d.id == st.sound.device);
     wide(
         ui,
@@ -188,15 +216,22 @@ fn main(ui: &mut Ui, mut a: Rect) {
     let saver = st.battery.is_some_and(|b| b.saver) || st.mode == Some(Mode::Efficiency);
     wide(ui, row[1], if saver { g::LEAF } else { g::SPEED }, tr("Power"), plan, saver, Act::Open(What::Quick(Quick::Power)), Some(Act::Open(What::Quick(Quick::Power))));
     a.cut_top(12.0);
+    // Grouped macOS Control Center-style sliders card.
+    let sliders = 1.0 + brightness(st, ui.ctx).is_some() as u8 as f32;
+    let card_h = sliders * 46.0 + 12.0;
+    let scard = a.cut_top(card_h);
+    a.cut_top(12.0);
+    ui.p.fill(scard, 18.0, c.card);
+    ui.p.stroke(scard, 18.0, 1.0, c.line);
+    let mut sa = scard.inset(10.0, 6.0);
     if let Some(s) = brightness(st, ui.ctx) {
-        ui.slider(a.cut_top(38.0), s.level, Some(g::SUN), tr("Brightness"), Slide::Brightness(s.monitor));
-        a.cut_top(10.0);
+        ui.slider(sa.cut_top(38.0), s.level, Some(g::SUN), tr("Brightness"), Slide::Brightness(s.monitor));
+        sa.cut_top(8.0);
     }
-    let mut volume = a.cut_top(38.0);
+    let mut volume = sa.cut_top(38.0);
     let button = volume.cut_right(38.0);
     volume.cut_right(6.0);
     ui.slider(volume, if st.sound.muted { 0.0 } else { st.sound.volume }, Some(volume_glyph(st)), tr("Volume"), Slide::Volume);
-    a.cut_top(10.0);
 
     let label = tr("Volume mixer");
     let toggle = ui.icon_button(button, if st.mixer { g::UP } else { g::DOWN }, label, Act::Mixer);
@@ -204,7 +239,7 @@ fn main(ui: &mut Ui, mut a: Rect) {
     toggle.tip = Some(label.into());
 
     // Use the tile area so the volume control and the tray stay under the pointer.
-    let mut tiles = a.cut_top(152.0);
+    let mut tiles = a.cut_top(156.0);
     if st.mixer {
         ui.text(label, tiles.cut_top(28.0).inset(4.0, 0.0), 12.5, 600, c.dim);
         tiles.cut_bottom(12.0);
@@ -258,14 +293,54 @@ fn shortcuts(ui: &mut Ui, mut a: Rect) {
         (g::PICKER, tr("Colour picker"), None, Act::ColorPicker),
         (if rec { g::STOP } else { g::CAMERA }, rec_label, Some(rec), Act::ToggleRecord),
         (g::NIGHT, tr("Night light"), None, Act::Url("ms-settings:nightlight".into())),
-        (g::CAST, tr("Cast"), None, Act::Url("ms-settings-connectabledevices:devicediscovery".into())),
+        (g::CALC, tr("Calculator"), None, Act::Open(What::Quick(Quick::Calc))),
     ];
     let mut it = tiles.into_iter();
     for _ in 0..2 {
-        for r in a.cut_top(66.0).columns(4, 8.0) {
+        for r in a.cut_top(68.0).columns(4, 9.0) {
             if let Some((gl, l, on, act)) = it.next() {
                 small(ui, r, gl, l, on, act);
             }
+        }
+        a.cut_top(10.0);
+    }
+}
+
+/// Built-in macOS-style Calculator inside Quick Settings powered by `wind_cast_core::calc`.
+fn calc(ui: &mut Ui, mut a: Rect) {
+    let (st, c) = (ui.st, ui.c);
+    head(ui, &mut a, tr("Calculator"), None);
+    let disp = a.cut_top(86.0);
+    a.cut_top(12.0);
+    ui.p.fill(disp, 16.0, c.well);
+    ui.p.stroke(disp, 16.0, 1.0, c.line);
+    ui.spot(disp, tr("Copy result"), 16.0, Act::CalcKey('c'));
+    let di = disp.inset(14.0, 10.0);
+    let expr = if st.calc_expr.is_empty() { " " } else { &st.calc_expr };
+    ui.right(expr, rect(di.x, di.y, di.w, 22.0), 13.0, 400, c.dim);
+    ui.right(&st.calc_result, rect(di.x, di.y + 24.0, di.w, 42.0), 31.0, 600, c.text);
+
+    let rows: [[(&str, char, u8); 4]; 5] = [
+        [("C", 'C', 1), ("⌫", '<', 1), ("%", '%', 1), ("÷", '/', 2)],
+        [("7", '7', 0), ("8", '8', 0), ("9", '9', 0), ("×", '*', 2)],
+        [("4", '4', 0), ("5", '5', 0), ("6", '6', 0), ("−", '-', 2)],
+        [("1", '1', 0), ("2", '2', 0), ("3", '3', 0), ("+", '+', 2)],
+        [("(", '(', 0), ("0", '0', 0), (".", '.', 0), ("=", '=', 2)],
+    ];
+    for row in rows {
+        let cells = a.cut_top(48.0).columns(4, 8.0);
+        for (r, (label, key, kind)) in cells.into_iter().zip(row) {
+            let (bg, fg) = match kind {
+                2 => (c.accent, c.on_accent),
+                1 => (c.track, c.text),
+                _ => (c.card, c.text),
+            };
+            ui.p.fill(r, 14.0, bg);
+            if kind != 2 {
+                ui.p.stroke(r, 14.0, 1.0, c.line);
+            }
+            ui.center(label, r, if kind == 2 { 19.0 } else { 16.0 }, 600, fg);
+            ui.spot(r, label, 14.0, Act::CalcKey(key));
         }
         a.cut_top(8.0);
     }

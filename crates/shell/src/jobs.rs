@@ -70,6 +70,8 @@ pub enum Msg {
     /// Colour under the pointer while picking; `true` when it was clicked.
     Picked(Option<(Color, i32, i32, bool)>),
     RainmeterImported(Result<Vec<wind_cast_core::rainmeter::ImportedSkin>, String>),
+    RecordDir(String),
+    FfmpegPath(String),
 }
 
 /// A way back to the interface's thread, which it wakes up.
@@ -138,6 +140,22 @@ pub fn import_rainmeter(link: &Link) {
         if let Some(p) = crate::pick::rainmeter_file() {
             let res = os::rainmeter::import_path(std::path::Path::new(&p));
             link.send(Msg::RainmeterImported(res));
+        }
+    });
+}
+pub fn pick_record_dir(link: &Link) {
+    let link = link.clone();
+    thread("pick-rec-dir", move || {
+        if let Some(p) = crate::pick::folder() {
+            link.send(Msg::RecordDir(p));
+        }
+    });
+}
+pub fn pick_ffmpeg(link: &Link) {
+    let link = link.clone();
+    thread("pick-ffmpeg", move || {
+        if let Some(p) = crate::pick::exe_file() {
+            link.send(Msg::FfmpegPath(p));
         }
     });
 }

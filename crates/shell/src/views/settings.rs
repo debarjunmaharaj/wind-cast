@@ -215,6 +215,40 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Show loading screen"), tr("Brief translucent splash card on startup"), cfg.general.splash, |c| c.general.splash ^= true);
             l.toggle(tr("Replace the taskbar"), tr("The Windows taskbar hides while this runs"), cfg.general.replace_taskbar, |c| c.general.replace_taskbar ^= true);
             l.toggle(tr("Step aside for games"), tr("Hides the bar in full-screen games. Win and Alt+Tab follow your shortcut settings"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
+            l.section(tr("Recording"));
+            let rec = &cfg.recording;
+            let dir_shown = if rec.dir.trim().is_empty() {
+                wind_cast_platform::record::default_output_dir().to_string_lossy().into_owned()
+            } else {
+                rec.dir.clone()
+            };
+            l.button(tr("Save folder"), &dir_shown, tr("Browse"), Act::PickRecordDir);
+            l.button(tr("Open recordings folder"), "", tr("Open"), Act::OpenRecordDir);
+            l.pick(
+                tr("Frame rate"),
+                "",
+                picks!(rec.fps, recording.fps; "15 fps" => 15, "30 fps" => 30, "60 fps" => 60),
+            );
+            l.pick(
+                tr("Format"),
+                "",
+                picks!(rec.format, recording.format; "MP4" => RecordFormat::Mp4, "MKV" => RecordFormat::Mkv, "WebM" => RecordFormat::Webm),
+            );
+            l.pick(
+                tr("Quality"),
+                tr("Balanced uses crisp CRF 18 H.264; High uses CRF 15"),
+                picks!(rec.quality, recording.quality; tr("Fast") => RecordQuality::Fast, tr("Balanced") => RecordQuality::Balanced, tr("High") => RecordQuality::High),
+            );
+            l.pick(
+                tr("Audio"),
+                tr("Auto-detects default DirectShow microphone (192 kbps AAC)"),
+                picks!(rec.audio, recording.audio; tr("Mic") => RecordAudio::Mic, tr("Off") => RecordAudio::Off),
+            );
+            l.toggle(tr("Capture mouse cursor"), "", rec.cursor, |c| c.recording.cursor ^= true);
+            let ff_status = wind_cast_platform::record::find_ffmpeg(&rec.ffmpeg_path)
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_else(|| tr("Not found — install via winget install Gyan.FFmpeg").into());
+            l.button(tr("ffmpeg binary"), &ff_status, tr("Browse"), Act::PickFfmpeg);
         }
         Page::Look => {
             l.section(tr("Glass"));
