@@ -1,0 +1,10 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\webview2-com/d42a118a19018e96\out\webview2_com-d42a118a19018e96.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\callback.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\options.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\pwstr.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\webview2-com/d42a118a19018e96\out\libwebview2_com-d42a118a19018e96.rlib: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\callback.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\options.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\pwstr.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\webview2-com/d42a118a19018e96\out\libwebview2_com-d42a118a19018e96.rmeta: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\callback.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\options.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\pwstr.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\callback.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\options.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\webview2-com-0.39.1\src\pwstr.rs:

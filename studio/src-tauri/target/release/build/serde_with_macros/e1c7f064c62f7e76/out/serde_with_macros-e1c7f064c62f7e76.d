@@ -1,0 +1,8 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\serde_with_macros/e1c7f064c62f7e76\out\serde_with_macros-e1c7f064c62f7e76.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\apply.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\lazy_bool.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\utils.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\serde_with_macros/e1c7f064c62f7e76\out\serde_with_macros-e1c7f064c62f7e76.dll: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\apply.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\lazy_bool.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\utils.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\apply.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\lazy_bool.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_with_macros-3.25.0\src\utils.rs:

@@ -1,0 +1,10 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\version_check/8bc9bde7dd0367db\out\version_check-8bc9bde7dd0367db.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\version.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\channel.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\date.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\version_check/8bc9bde7dd0367db\out\libversion_check-8bc9bde7dd0367db.rlib: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\version.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\channel.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\date.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\version_check/8bc9bde7dd0367db\out\libversion_check-8bc9bde7dd0367db.rmeta: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\version.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\channel.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\date.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\version.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\channel.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\version_check-0.9.5\src\date.rs:

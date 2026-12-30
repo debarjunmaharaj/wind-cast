@@ -1,0 +1,2 @@
+cargo:rustc-link-search=native=d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\webview2-com-sys/bd8dcb7916970c98\out\x64
+cargo:rustc-link-lib=advapi32

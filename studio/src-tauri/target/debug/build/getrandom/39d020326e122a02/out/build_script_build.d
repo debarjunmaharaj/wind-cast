@@ -1,0 +1,5 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\getrandom/39d020326e122a02\out\build_script_build.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.3.4\build.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\getrandom/39d020326e122a02\out\build_script_build.exe: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.3.4\build.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\getrandom-0.3.4\build.rs:

@@ -1,0 +1,10 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\bit-set/34b30950f0d6d4f3\out\bit_set-34b30950f0d6d4f3.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\bit-set/34b30950f0d6d4f3\out\libbit_set-34b30950f0d6d4f3.rlib: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\debug\build\bit-set/34b30950f0d6d4f3\out\libbit_set-34b30950f0d6d4f3.rmeta: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs:

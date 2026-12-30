@@ -1,0 +1,10 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\autocfg/cd0141354611a0ce\out\autocfg-cd0141354611a0ce.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\error.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\rustc.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\version.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\autocfg/cd0141354611a0ce\out\libautocfg-cd0141354611a0ce.rlib: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\error.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\rustc.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\version.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\autocfg/cd0141354611a0ce\out\libautocfg-cd0141354611a0ce.rmeta: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\error.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\rustc.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\version.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\error.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\rustc.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\autocfg-1.5.2\src\version.rs:

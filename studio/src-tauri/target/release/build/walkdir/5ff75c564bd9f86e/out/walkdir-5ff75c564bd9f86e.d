@@ -1,0 +1,10 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\walkdir/5ff75c564bd9f86e\out\walkdir-5ff75c564bd9f86e.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\walkdir/5ff75c564bd9f86e\out\libwalkdir-5ff75c564bd9f86e.rlib: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\walkdir/5ff75c564bd9f86e\out\libwalkdir-5ff75c564bd9f86e.rmeta: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\dent.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\error.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\walkdir-2.5.1\src\util.rs:

@@ -1,0 +1,10 @@
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\bit-set/228d3139ea31587d\out\bit_set-228d3139ea31587d.d: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\bit-set/228d3139ea31587d\out\libbit_set-228d3139ea31587d.rlib: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs
+
+d:\rust-project\wind-cast\studio\src-tauri\target\release\build\bit-set/228d3139ea31587d\out\libbit_set-228d3139ea31587d.rmeta: D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs
+
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\lib.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\iter.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\set.rs:
+D:\Program\ Files\Rust\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bit-set-0.11.1\src\util.rs:
